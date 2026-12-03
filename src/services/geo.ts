@@ -1,24 +1,24 @@
 import type { Coordinates, HomeLocation, TimeBudget, TransportMode } from '../types';
 
 export const DEFAULT_HOME: HomeLocation = {
-  name: 'Freiburg im Breisgau',
-  region: 'Baden-Württemberg',
+  name: '85579 Neubiberg',
+  region: 'Landkreis München',
   country: 'Deutschland',
-  lat: 47.999,
-  lon: 7.8421,
+  lat: 48.0771,
+  lon: 11.65812,
 };
 
 export const QUICK_CITIES: HomeLocation[] = [
-  { name: 'Freiburg im Breisgau', region: 'Baden-Württemberg', lat: 47.999, lon: 7.8421 },
+  { name: '85579 Neubiberg', region: 'Landkreis München', lat: 48.0771, lon: 11.65812 },
   { name: 'München', region: 'Bayern', lat: 48.1351, lon: 11.582 },
-  { name: 'Stuttgart', region: 'Baden-Württemberg', lat: 48.7758, lon: 9.1829 },
-  { name: 'Heidelberg', region: 'Baden-Württemberg', lat: 49.3988, lon: 8.6724 },
-  { name: 'Köln', region: 'Nordrhein-Westfalen', lat: 50.9375, lon: 6.9603 },
-  { name: 'Frankfurt am Main', region: 'Hessen', lat: 50.1109, lon: 8.6821 },
-  { name: 'Hamburg', region: 'Hamburg', lat: 53.5511, lon: 9.9937 },
-  { name: 'Berlin', region: 'Berlin', lat: 52.52, lon: 13.405 },
-  { name: 'Dresden', region: 'Sachsen', lat: 51.0504, lon: 13.7373 },
+  { name: 'Bad Tölz', region: 'Bayern', lat: 47.7604, lon: 11.5567 },
+  { name: 'Tegernsee', region: 'Bayern', lat: 47.7099, lon: 11.7568 },
+  { name: 'Rosenheim', region: 'Bayern', lat: 47.8561, lon: 12.1289 },
+  { name: 'Starnberg', region: 'Bayern', lat: 47.9972, lon: 11.3404 },
+  { name: 'Augsburg', region: 'Bayern', lat: 48.3705, lon: 10.8978 },
   { name: 'Nürnberg', region: 'Bayern', lat: 49.4521, lon: 11.0767 },
+  { name: 'Freiburg im Breisgau', region: 'Baden-Württemberg', lat: 47.999, lon: 7.8421 },
+  { name: 'Stuttgart', region: 'Baden-Württemberg', lat: 48.7758, lon: 9.1829 },
 ];
 
 /** Haversine distance in km */

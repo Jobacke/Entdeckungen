@@ -1,5 +1,5 @@
-const CACHE_NAME = 'entdecker-karte-v1.0.1';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './version.json'];
+const CACHE_NAME = 'entdecker-karte-v1.0.2';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png', './version.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

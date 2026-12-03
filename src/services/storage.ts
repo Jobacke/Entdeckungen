@@ -14,6 +14,11 @@ export function loadHomeLocation(): HomeLocation {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (typeof parsed.lat === 'number' && typeof parsed.lon === 'number' && parsed.name) {
+        // Migrate old v1.0.0 placeholder default automatically to 85579 Neubiberg
+        if (parsed.name === 'Freiburg im Breisgau') {
+          saveHomeLocation(DEFAULT_HOME);
+          return DEFAULT_HOME;
+        }
         return parsed;
       }
     }
@@ -49,7 +54,16 @@ export function loadFogCircles(home: HomeLocation): FogCircle[] {
     const raw = localStorage.getItem(KEYS.fog);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Keep home-origin synced when default home migrated to Neubiberg
+        const migrated = parsed.map((c: FogCircle) =>
+          c.id === 'home-origin' && c.label === 'Freiburg im Breisgau'
+            ? { ...c, lat: home.lat, lon: home.lon, label: home.name }
+            : c
+        );
+        saveFogCircles(migrated);
+        return migrated;
+      }
     }
   } catch {
     // ignore
