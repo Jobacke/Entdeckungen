@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
   ExternalLink,
@@ -28,6 +30,7 @@ interface DestinationCardProps {
   alreadyVisited: boolean;
   index?: number;
   total?: number;
+  onPrev?: () => void;
   onNext?: () => void;
   onShowOnMap: (dest: Destination) => void;
   onMarkVisited: (dest: Destination, destWeather: WeatherInfo | null) => void;
@@ -47,11 +50,13 @@ export function DestinationCard({
   alreadyVisited,
   index,
   total,
+  onPrev,
   onNext,
   onShowOnMap,
   onMarkVisited,
 }: DestinationCardProps) {
   const [destWeather, setDestWeather] = useState<WeatherInfo | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -71,8 +76,22 @@ export function DestinationCard({
 
   return (
     <article className="bg-[#FFFDF9] rounded-3xl border border-[#1F4E3D]/15 shadow-lg overflow-hidden">
-      {/* Top Visual Banner */}
-      <div className="relative h-44 sm:h-52 bg-gradient-to-br from-[#1F4E3D] via-[#275C48] to-[#C86D3B] overflow-hidden">
+      {/* Top Visual Banner (supports swipe left/right on touch devices) */}
+      <div
+        className="relative h-44 sm:h-52 bg-gradient-to-br from-[#1F4E3D] via-[#275C48] to-[#C86D3B] overflow-hidden"
+        onTouchStart={(e) => {
+          touchStartXRef.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartXRef.current === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+          const dx = endX - touchStartXRef.current;
+          touchStartXRef.current = null;
+          if (Math.abs(dx) < 42) return;
+          if (dx < 0 && onNext) onNext();
+          else if (dx > 0 && onPrev) onPrev();
+        }}
+      >
         {destination.imageUrl ? (
           <>
             <img
@@ -109,9 +128,42 @@ export function DestinationCard({
           </div>
 
           {typeof index === 'number' && typeof total === 'number' && total > 1 && (
-            <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-xs text-white text-xs font-semibold">
-              Tipp {index + 1} / {total}
-            </span>
+            <div
+              className="inline-flex items-center gap-1 p-1 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white shadow-md"
+              role="group"
+              aria-label="Vorschläge durchblättern"
+            >
+              {onPrev && (
+                <button
+                  type="button"
+                  onClick={onPrev}
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/30 active:scale-95 flex items-center justify-center transition cursor-pointer"
+                  title="Vorheriger Tipp"
+                  aria-label="Vorheriger Tipp"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onNext}
+                className="px-2 py-1 text-xs font-bold tracking-wide hover:text-[#F1C76A] transition cursor-pointer select-none"
+                title="Zum nächsten Tipp wechseln"
+              >
+                Tipp {index + 1} / {total}
+              </button>
+              {onNext && (
+                <button
+                  type="button"
+                  onClick={onNext}
+                  className="w-8 h-8 rounded-full bg-[#F1C76A] text-[#1E2421] hover:bg-[#F6D78B] active:scale-95 flex items-center justify-center transition shadow-xs cursor-pointer"
+                  title="Nächster Tipp"
+                  aria-label="Nächster Tipp"
+                >
+                  <ChevronRight className="w-4 h-4 stroke-[2.6]" />
+                </button>
+              )}
+            </div>
           )}
         </div>
 

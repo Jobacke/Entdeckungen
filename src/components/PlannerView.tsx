@@ -334,6 +334,9 @@ export function PlannerView({
             alreadyVisited={isVisited(currentDest)}
             index={currentIndex}
             total={destinations.length}
+            onPrev={() =>
+              onSelectIndex((currentIndex - 1 + destinations.length) % destinations.length)
+            }
             onNext={() => onSelectIndex((currentIndex + 1) % destinations.length)}
             onShowOnMap={onShowOnMap}
             onMarkVisited={onMarkVisited}
