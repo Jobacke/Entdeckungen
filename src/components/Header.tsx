@@ -10,28 +10,40 @@ interface HeaderProps {
   onOpenLocation: () => void;
 }
 
+function formatCompactLocation(name: string): string {
+  // On narrow iPhone screens, show "Neubiberg" instead of "85579 Neubiberg" so the title never clips
+  return name.replace(/^\d{5}\s+/, '').trim() || name;
+}
+
 export function Header({ home, weather, weatherLoading, onOpenLocation }: HeaderProps) {
+  const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
+  const compactHome = formatCompactLocation(home.name);
+
   return (
-    <header className="sticky top-0 z-30 bg-[#1F4E3D] text-[#FAF7F2] shadow-md safe-top">
-      <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+    <header
+      className={`sticky top-0 z-30 bg-[#1F4E3D] text-[#FAF7F2] shadow-md ${
+        isEmbedded ? '' : 'safe-top'
+      }`}
+    >
+      <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand & Visible Version */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#FAF7F2]/12 border border-[#D49A3A]/50 flex items-center justify-center shrink-0">
-            <Compass className="w-6 h-6 text-[#F1C76A]" />
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#FAF7F2]/12 border border-[#D49A3A]/50 flex items-center justify-center shrink-0">
+            <Compass className="w-4 h-4 sm:w-6 sm:h-6 text-[#F1C76A]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight leading-none truncate">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <h1 className="font-display text-base sm:text-xl font-bold tracking-tight leading-none whitespace-nowrap">
                 {APP_NAME}
               </h1>
               <span
-                className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#D49A3A]/25 text-[#F6D78B] border border-[#D49A3A]/40 shrink-0"
+                className="text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-[#D49A3A]/25 text-[#F6D78B] border border-[#D49A3A]/40 shrink-0"
                 title={`Aktuelle App-Version v${APP_VERSION}`}
               >
                 v{APP_VERSION}
               </span>
             </div>
-            <p className="text-[11px] sm:text-xs text-[#D8E5DF] truncate mt-0.5">
+            <p className="hidden sm:block text-xs text-[#D8E5DF] truncate mt-0.5">
               Spontan-Ausflug &amp; Entdecker-Karte
             </p>
           </div>
@@ -53,11 +65,12 @@ export function Header({ home, weather, weatherLoading, onOpenLocation }: Header
           <button
             type="button"
             onClick={onOpenLocation}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#FAF7F2] text-[#1E2421] hover:bg-[#F1E9DA] active:scale-[0.98] transition text-xs sm:text-sm font-semibold shadow-sm max-w-[170px] sm:max-w-[230px] cursor-pointer"
-            title="Startort ändern oder GPS verwenden"
+            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full bg-[#FAF7F2] text-[#1E2421] hover:bg-[#F1E9DA] active:scale-[0.98] transition text-xs sm:text-sm font-semibold shadow-sm max-w-[140px] sm:max-w-[230px] cursor-pointer"
+            title={`Startort: ${home.name} (Tippen zum Ändern)`}
           >
-            <MapPin className="w-4 h-4 text-[#C86D3B] shrink-0" />
-            <span className="truncate">{home.name}</span>
+            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C86D3B] shrink-0" />
+            <span className="truncate sm:hidden">{compactHome}</span>
+            <span className="truncate hidden sm:inline">{home.name}</span>
             <ChevronDown className="w-3.5 h-3.5 text-[#1F4E3D]/70 shrink-0" />
           </button>
         </div>
