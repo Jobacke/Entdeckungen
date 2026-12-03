@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpDown,
   Bike,
   Car,
   Coffee,
@@ -83,6 +84,8 @@ const MOOD_OPTIONS: Array<{
   { id: 'unbekannt', label: 'Noch nie gewesen', sub: 'Direkt in den Nebel!', icon: Sparkles },
 ];
 
+type SortOrder = 'best' | 'distance' | 'fog';
+
 export function PlannerView({
   home,
   weather,
@@ -106,10 +109,27 @@ export function PlannerView({
   onMarkVisited,
 }: PlannerViewProps) {
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const [sortOrder, setSortOrder] = useState<SortOrder>('best');
   const activeCardRef = useRef<HTMLDivElement | null>(null);
   const advice = weather ? getWeatherAdvice(weather) : null;
   const radius = getRadiusRange(transport, budget);
-  const currentDest = destinations[currentIndex] || null;
+
+  const sortedDestinations = useMemo(() => {
+    if (sortOrder === 'best') return destinations;
+    const copy = [...destinations];
+    if (sortOrder === 'distance') {
+      copy.sort((a, b) => a.distanceKm - b.distanceKm);
+    } else if (sortOrder === 'fog') {
+      copy.sort((a, b) => {
+        const fogDiff = (b.isInFog ? 1 : 0) - (a.isInFog ? 1 : 0);
+        return fogDiff !== 0 ? fogDiff : a.distanceKm - b.distanceKm;
+      });
+    }
+    return copy;
+  }, [destinations, sortOrder]);
+
+  const safeIndex = sortedDestinations.length > 0 ? Math.min(currentIndex, sortedDestinations.length - 1) : 0;
+  const currentDest = sortedDestinations[safeIndex] || null;
 
   const isVisited = (dest: Destination) =>
     visits.some(
@@ -328,23 +348,58 @@ export function PlannerView({
         </div>
       ) : currentDest ? (
         <div ref={activeCardRef} className="space-y-3 scroll-mt-24">
+          {/* Compact Sort Control Bar */}
+          {sortedDestinations.length > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <span className="text-xs font-semibold text-[#54635C] inline-flex items-center gap-1.5">
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#1F4E3D]" />
+                <span>{sortedDestinations.length} passende Ziele · Sortierung:</span>
+              </span>
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#FFFDF9] border border-[#1F4E3D]/15 shadow-xs">
+                {(
+                  [
+                    { id: 'best', label: '✨ Beste Tipps' },
+                    { id: 'distance', label: '📏 Entfernung' },
+                    { id: 'fog', label: '🌫️ Noch im Nebel' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSortOrder(opt.id);
+                      onSelectIndex(0);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      sortOrder === opt.id
+                        ? 'bg-[#1F4E3D] text-white shadow-xs'
+                        : 'text-[#4A5A53] hover:bg-[#F7F3EB]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <DestinationCard
             destination={currentDest}
             transport={transport}
             budget={budget}
             alreadyVisited={isVisited(currentDest)}
-            index={currentIndex}
-            total={destinations.length}
+            index={safeIndex}
+            total={sortedDestinations.length}
             onPrev={() =>
-              onSelectIndex((currentIndex - 1 + destinations.length) % destinations.length)
+              onSelectIndex((safeIndex - 1 + sortedDestinations.length) % sortedDestinations.length)
             }
-            onNext={() => onSelectIndex((currentIndex + 1) % destinations.length)}
+            onNext={() => onSelectIndex((safeIndex + 1) % sortedDestinations.length)}
             onShowOnMap={onShowOnMap}
             onMarkVisited={onMarkVisited}
           />
 
           {/* Quick Alternative Picks */}
-          {destinations.length > 1 && (
+          {sortedDestinations.length > 1 && (
             <div className="bg-[#FFFDF9] rounded-2xl border border-[#1F4E3D]/12 overflow-hidden">
               <button
                 type="button"
@@ -352,14 +407,14 @@ export function PlannerView({
                 className="w-full px-4 py-3 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#1F4E3D] hover:bg-[#F7F3EB] transition cursor-pointer"
               >
                 <span>
-                  Alle {destinations.length} gefundenen Ziele in der Liste anzeigen
+                  Alle {sortedDestinations.length} gefundenen Ziele in der Liste anzeigen
                 </span>
                 <RefreshCw className={`w-4 h-4 transition-transform ${showAlternatives ? 'rotate-180' : ''}`} />
               </button>
 
               {showAlternatives && (
                 <div className="divide-y divide-[#1F4E3D]/10 border-t border-[#1F4E3D]/10 max-h-[420px] overflow-y-auto">
-                  {destinations.map((d, idx) => (
+                  {sortedDestinations.map((d, idx) => (
                     <button
                       key={d.id}
                       type="button"
@@ -368,7 +423,7 @@ export function PlannerView({
                         activeCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }}
                       className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
-                        idx === currentIndex ? 'bg-[#F1E9DA]' : 'hover:bg-[#FAF7F2]'
+                        idx === safeIndex ? 'bg-[#F1E9DA]' : 'hover:bg-[#FAF7F2]'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -390,7 +445,7 @@ export function PlannerView({
                         </div>
                       </div>
                       <span className="text-xs font-bold text-[#1F4E3D] shrink-0">
-                        {idx === currentIndex ? 'Aktiv' : 'Ansehen'}
+                        {idx === safeIndex ? 'Aktiv' : 'Ansehen'}
                       </span>
                     </button>
                   ))}
