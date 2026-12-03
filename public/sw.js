@@ -1,4 +1,4 @@
-const CACHE_NAME = 'entdecker-karte-v1.0.0';
+const CACHE_NAME = 'entdecker-karte-v1.0.1';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './version.json'];
 
 self.addEventListener('install', (event) => {

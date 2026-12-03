@@ -42,8 +42,20 @@ const NAV_ITEMS: Array<{ id: AppTab; label: string; shortLabel: string; icon: ty
   { id: 'tagebuch', label: 'Sammelbuch', shortLabel: 'Sammelbuch', icon: BookOpen },
 ];
 
+function getInitialTab(): AppTab {
+  try {
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param === 'planen' || param === 'gluecksrad' || param === 'karte' || param === 'tagebuch') {
+      return param;
+    }
+  } catch {
+    // ignore
+  }
+  return 'planen';
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('planen');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => getInitialTab());
   const [home, setHome] = useState<HomeLocation>(() => loadHomeLocation());
   const [visits, setVisits] = useState<VisitedPlace[]>(() => loadVisitedPlaces());
   const [fogCircles, setFogCircles] = useState<FogCircle[]>(() => loadFogCircles(loadHomeLocation()));
