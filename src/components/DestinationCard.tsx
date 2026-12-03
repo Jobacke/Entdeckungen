@@ -1,0 +1,290 @@
+import { useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Clock,
+  Compass,
+  ExternalLink,
+  Map as MapIcon,
+  Mountain,
+  Navigation,
+  RefreshCw,
+  Sparkles,
+  Umbrella,
+  Wind,
+} from 'lucide-react';
+import {
+  buildAppleMapsUrl,
+  buildGoogleMapsUrl,
+  formatMinutes,
+} from '../services/geo';
+import { fetchLiveWeather } from '../services/weather';
+import type { Destination, TimeBudget, TransportMode, WeatherInfo } from '../types';
+import { WeatherIcon } from './WeatherIcon';
+
+interface DestinationCardProps {
+  destination: Destination;
+  transport: TransportMode;
+  budget: TimeBudget;
+  alreadyVisited: boolean;
+  index?: number;
+  total?: number;
+  onNext?: () => void;
+  onShowOnMap: (dest: Destination) => void;
+  onMarkVisited: (dest: Destination, destWeather: WeatherInfo | null) => void;
+}
+
+const TRANSPORT_LABEL: Record<TransportMode, string> = {
+  mopped: 'mit dem Mopped',
+  rad: 'mit dem Rad',
+  fuss: 'zu Fuß',
+  auto_bahn: 'mit Auto / Bahn',
+};
+
+export function DestinationCard({
+  destination,
+  transport,
+  budget,
+  alreadyVisited,
+  index,
+  total,
+  onNext,
+  onShowOnMap,
+  onMarkVisited,
+}: DestinationCardProps) {
+  const [destWeather, setDestWeather] = useState<WeatherInfo | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setDestWeather(null);
+    fetchLiveWeather(destination.lat, destination.lon, budget)
+      .then((w) => {
+        if (active) setDestWeather(w);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [destination.lat, destination.lon, budget]);
+
+  const appleUrl = buildAppleMapsUrl(destination.lat, destination.lon, destination.name, transport);
+  const googleUrl = buildGoogleMapsUrl(destination.lat, destination.lon, transport);
+
+  return (
+    <article className="bg-[#FFFDF9] rounded-3xl border border-[#1F4E3D]/15 shadow-lg overflow-hidden">
+      {/* Top Visual Banner */}
+      <div className="relative h-44 sm:h-52 bg-gradient-to-br from-[#1F4E3D] via-[#275C48] to-[#C86D3B] overflow-hidden">
+        {destination.imageUrl ? (
+          <>
+            <img
+              src={destination.imageUrl}
+              alt={destination.name}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/15" />
+          </>
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center opacity-15">
+            <Compass className="w-40 h-40 text-[#F1C76A]" />
+          </div>
+        )}
+
+        {/* Top Badges */}
+        <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-3 py-1 rounded-full bg-white/95 text-[#1F4E3D] text-xs font-bold shadow-sm">
+              {destination.categoryLabel}
+            </span>
+            {destination.isInFog && !alreadyVisited ? (
+              <span className="px-3 py-1 rounded-full bg-[#D49A3A] text-[#1E2421] text-xs font-bold shadow-sm flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                Neu – noch im Nebel!
+              </span>
+            ) : alreadyVisited ? (
+              <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Schon entdeckt
+              </span>
+            ) : null}
+          </div>
+
+          {typeof index === 'number' && typeof total === 'number' && total > 1 && (
+            <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-xs text-white text-xs font-semibold">
+              Tipp {index + 1} / {total}
+            </span>
+          )}
+        </div>
+
+        {/* Title Overlay */}
+        <div className="absolute bottom-3.5 left-4 right-4 text-white">
+          <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight drop-shadow-sm">
+            {destination.name}
+          </h3>
+          {destination.address && (
+            <p className="text-xs sm:text-sm text-white/85 mt-0.5 truncate">{destination.address}</p>
+          )}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="p-5 sm:p-6 space-y-5">
+        {/* Key Metrics Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="p-3 rounded-2xl bg-[#F7F3EB] border border-[#1F4E3D]/10">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64746D] flex items-center gap-1">
+              <Compass className="w-3.5 h-3.5 text-[#C86D3B]" />
+              Entfernung
+            </div>
+            <div className="text-base font-bold text-[#1E2421] mt-0.5">
+              {destination.distanceKm.toFixed(1).replace('.', ',')} km
+            </div>
+            <div className="text-xs text-[#54635C] capitalize">{destination.compassDir}</div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-[#F7F3EB] border border-[#1F4E3D]/10">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64746D] flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-[#1F4E3D]" />
+              Hinweg
+            </div>
+            <div className="text-base font-bold text-[#1E2421] mt-0.5">
+              {formatMinutes(destination.estimatedMinutes)}
+            </div>
+            <div className="text-xs text-[#54635C]">{TRANSPORT_LABEL[transport]}</div>
+          </div>
+
+          <div className="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-[#F7F3EB] border border-[#1F4E3D]/10">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64746D] flex items-center gap-1">
+              <Umbrella className="w-3.5 h-3.5 text-sky-600" />
+              Wetter am Ziel
+            </div>
+            {destWeather ? (
+              <>
+                <div className="text-base font-bold text-[#1E2421] mt-0.5 flex items-center gap-1.5">
+                  <WeatherIcon icon={destWeather.icon} className="w-4 h-4" />
+                  <span>{destWeather.temperature}°C</span>
+                  <span className="text-xs font-semibold text-sky-700">
+                    ({destWeather.rainProbability}% ☂️)
+                  </span>
+                </div>
+                <div className="text-xs text-[#54635C] flex items-center gap-1.5 truncate">
+                  <span>{destWeather.description}</span>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5">
+                    <Wind className="w-3 h-3" /> {destWeather.windSpeed} km/h
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="text-xs text-[#64746D] mt-1">Wird geladen…</div>
+            )}
+          </div>
+        </div>
+
+        {/* Description & Meta */}
+        <div className="space-y-2">
+          <p className="text-sm sm:text-base text-[#2D3832] leading-relaxed">
+            {destination.description}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#54635C]">
+            {destination.elevation && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F3EB]">
+                <Mountain className="w-3.5 h-3.5 text-[#1F4E3D]" /> Höhe: {destination.elevation}
+              </span>
+            )}
+            {destination.openingHours && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F3EB]">
+                <Clock className="w-3.5 h-3.5 text-[#1F4E3D]" /> {destination.openingHours}
+              </span>
+            )}
+            {destination.isIndoorFriendly && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200/70 font-medium">
+                ☔ Wetterfest / Einkehr
+              </span>
+            )}
+            {destination.wikipediaUrl && (
+              <a
+                href={destination.wikipediaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#1F4E3D] font-semibold hover:underline"
+              >
+                Mehr bei Wikipedia <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {destination.website && (
+              <a
+                href={destination.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#1F4E3D] font-semibold hover:underline"
+              >
+                Website <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Direct Navigation CTA Buttons (Apple Maps & Google Maps) */}
+        <div className="space-y-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#64746D]">
+            Direkt-Start Navigation
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a
+              href={appleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-3.5 px-4 rounded-2xl bg-[#1E2421] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-black active:scale-[0.99] transition shadow-sm"
+            >
+              <Navigation className="w-4 h-4 text-[#F1C76A]" />
+              <span>In Apple Karten starten</span>
+            </a>
+
+            <a
+              href={googleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-3.5 px-4 rounded-2xl bg-[#1F4E3D] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#163B2E] active:scale-[0.99] transition shadow-sm"
+            >
+              <Navigation className="w-4 h-4 text-[#F1C76A]" />
+              <span>In Google Maps starten</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Action Row: Reveal Fog / Show on Map / Next */}
+        <div className="pt-2 border-t border-[#1F4E3D]/10 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onMarkVisited(destination, destWeather)}
+            className="flex-1 min-w-[200px] py-3 px-4 rounded-2xl bg-[#C86D3B] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#B25C2E] active:scale-[0.99] transition shadow-sm cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{alreadyVisited ? 'Erneut eintragen & Notiz' : 'Dort gewesen – Karte freirubbeln!'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onShowOnMap(destination)}
+            className="py-3 px-4 rounded-2xl bg-[#F7F3EB] text-[#1F4E3D] border border-[#1F4E3D]/20 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-[#EFE9DC] transition cursor-pointer"
+          >
+            <MapIcon className="w-4 h-4" />
+            <span>Auf Karte</span>
+          </button>
+
+          {onNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              className="py-3 px-4 rounded-2xl bg-white text-[#1E2421] border border-[#1F4E3D]/20 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-[#F7F3EB] transition cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4 text-[#C86D3B]" />
+              <span>Anderer Tipp</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
