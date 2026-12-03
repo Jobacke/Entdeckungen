@@ -195,7 +195,7 @@ export function PlannerView({
               1. Womit geht&apos;s heute los?
             </h2>
             <span className="text-xs font-medium text-[#64746D]">
-              Radius: {radius.minKm}–{radius.maxKm} km
+              Max. {radius.hardMaxKm.toString().replace('.', ',')} km Luftlinie (Hin &amp; zurück im Zeitlimit)
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -387,7 +387,17 @@ export function PlannerView({
             </div>
           )}
         </div>
-      ) : null}
+      ) : (
+        <div className="bg-[#FFFDF9] rounded-3xl p-8 border border-[#1F4E3D]/15 text-center space-y-3">
+          <div className="text-3xl">🧭</div>
+          <p className="font-display text-lg font-bold text-[#1E2421]">
+            Keine passenden Ziele innerhalb von {radius.hardMaxKm.toString().replace('.', ',')} km gefunden
+          </p>
+          <p className="text-sm text-[#54635C] max-w-md mx-auto">
+            Für dein gewähltes Zeitbudget und Verkehrsmittel schlagen wir bewusst keine zu weit entfernten Orte vor. Wähle eine andere Laune, etwas mehr Zeitbudget (z. B. Halbtag) oder das Fahrrad.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -144,12 +144,14 @@ export function DestinationCard({
           <div className="p-3 rounded-2xl bg-[#F7F3EB] border border-[#1F4E3D]/10">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64746D] flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-[#1F4E3D]" />
-              Hinweg
+              Zeitbedarf
             </div>
             <div className="text-base font-bold text-[#1E2421] mt-0.5">
-              {formatMinutes(destination.estimatedMinutes)}
+              {formatMinutes(destination.estimatedMinutes)} <span className="text-xs font-medium text-[#54635C]">hin</span>
             </div>
-            <div className="text-xs text-[#54635C]">{TRANSPORT_LABEL[transport]}</div>
+            <div className="text-xs text-[#54635C]">
+              Hin &amp; zurück {formatMinutes(destination.estimatedMinutes * 2)} · {TRANSPORT_LABEL[transport]}
+            </div>
           </div>
 
           <div className="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-[#F7F3EB] border border-[#1F4E3D]/10">

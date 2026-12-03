@@ -69,9 +69,12 @@ interface RawCandidate {
 }
 
 const EXCLUDE_WIKI_PATTERNS =
-  /\b(bahnhof|haltestelle|liste der|bundesstraße|autobahn|wahlkreis|gymnasium|grundschule|realschule|berufsschule|krankenhaus|klinikum|friedhof|strafvollzug|justizvollzug|sender |sendemast|umspannwerk|kläranlage|amtsgericht|landgericht|finanzamt|rathausplatz|feuerwehr|stolpersteine|kulturdenkmale|baudenkmäler|naturdenkmale|gemeinderat|bürgermeister)\b/i;
+  /\b(bahnhof|haltestelle|s-bahn|u-bahn|liste der|bundesstraße|autobahn|straße\b|allee\b|wahlkreis|gymnasium|grundschule|realschule|berufsschule|universität|bibliothek|krankenhaus|klinik|klinikum|friedhof|strafvollzug|justizvollzug|sender |sendemast|umspannwerk|kläranlage|amtsgericht|landgericht|finanzamt|feuerwehr|stolpersteine|kulturdenkmale|baudenkmäler|naturdenkmale|gemeinderat|bürgermeister|hausgeräte|bank\b|gmbh|ag\b|charity club)\b/i;
 
-function classifyWikiArticle(title: string, extract: string): {
+function classifyWikiArticle(
+  title: string,
+  extract: string
+): {
   category: MoodType;
   categoryLabel: string;
   isIndoorFriendly: boolean;
@@ -82,27 +85,27 @@ function classifyWikiArticle(title: string, extract: string): {
   const titleLower = title.toLowerCase();
   const text = `${title} ${extract}`.toLowerCase();
 
-  // Check explicit title signals first so e.g. "Kloster Alspach" is always Kultur, not Aussicht
-  if (/(café|kaffeehaus|konditorei|biergarten|brauerei|gasthof|weingut|hofcafé|schenke)/i.test(titleLower)) {
+  // Check explicit title signals first
+  if (/(café|kaffeehaus|konditorei|biergarten|brauerei|gasthof|weingut|hofcafé|schenke|leiberheim|alm\b)/i.test(titleLower)) {
     return { category: 'kaffee', categoryLabel: 'Einkehr & Genuss', isIndoorFriendly: true, score: 3 };
   }
-  if (/(burg\b|burgruine|schloss|kloster|abtei|museum|dom\b|münster|kapelle|festung|palais|residenz|basilika|kirche|ruine)/i.test(titleLower)) {
+  if (/(burg\b|burgruine|schloss|kloster|abtei|museum|dom\b|münster|kapelle|festung|palais|residenz|basilika|kirche|ruine|fliegerhorst|maria im walde)/i.test(titleLower)) {
     const indoor = /(museum|schloss|kloster|abtei|dom|münster|kapelle|palais|residenz|basilika|kirche)/i.test(titleLower);
     return { category: 'kultur', categoryLabel: 'Kultur & Geschichte', isIndoorFriendly: indoor, score: 3 };
   }
-  if (/(aussichtsturm|aussichtspunkt|turm\b|gipfel|berg\b|felsen|wasserfall|klamm|schlucht|hütte|pass\b|bastei)/i.test(titleLower)) {
-    return { category: 'aussicht', categoryLabel: 'Aussicht & Natur', isIndoorFriendly: false, score: 3 };
+  if (/(aussichtsturm|aussichtspunkt|turm\b|gipfel|berg\b|felsen|wasserfall|klamm|schlucht|hütte|pass\b|bastei|landschaftspark|wald\b|forst\b|park\b)/i.test(titleLower)) {
+    return { category: 'aussicht', categoryLabel: 'Natur & Aussicht', isIndoorFriendly: false, score: 3 };
   }
 
   // Fallback to combined title + extract
-  if (/(aussichtsturm|aussichtspunkt|gipfel|felsen|wasserfall|klamm|schlucht|panoram|hütte|passhöhe|bergsee|naturpark)/i.test(text)) {
-    return { category: 'aussicht', categoryLabel: 'Aussicht & Natur', isIndoorFriendly: false, score: 2 };
+  if (/(aussichtsturm|aussichtspunkt|gipfel|felsen|wasserfall|klamm|schlucht|panoram|hütte|passhöhe|bergsee|naturpark|landschaftspark|naherholung|waldgebiet)/i.test(text)) {
+    return { category: 'aussicht', categoryLabel: 'Natur & Aussicht', isIndoorFriendly: false, score: 2 };
   }
-  if (/(café|kaffeehaus|konditorei|biergarten|brauerei|gasthof|weingut|straußwirtschaft|hofcafé|klosterschenke|ausflugslokal)/i.test(text)) {
+  if (/(café|kaffeehaus|konditorei|biergarten|brauerei|gasthof|weingut|straußwirtschaft|hofcafé|klosterschenke|ausflugslokal|wirtshaus)/i.test(text)) {
     return { category: 'kaffee', categoryLabel: 'Einkehr & Genuss', isIndoorFriendly: true, score: 2 };
   }
-  if (/(burg\b|burgruine|schloss|kloster|abtei|museum|altstadt|dom\b|münster|kapelle|festung|palais|residenz|basilika|freilichtmuseum)/i.test(text)) {
-    const indoor = /(museum|schloss|kloster|abtei|dom|münster|kapelle|palais|residenz|basilika)/i.test(text);
+  if (/(burg\b|burgruine|schloss|kloster|abtei|museum|altstadt|dom\b|münster|kapelle|festung|palais|residenz|basilika|freilichtmuseum|kirche)/i.test(text)) {
+    const indoor = /(museum|schloss|kloster|abtei|dom|münster|kapelle|palais|residenz|basilika|kirche)/i.test(text);
     return { category: 'kultur', categoryLabel: 'Kultur & Geschichte', isIndoorFriendly: indoor, score: 2 };
   }
   if (/(see\b|weiher|park\b|garten\b|botanisch|therme|heilbad|kurpark|insel\b)/i.test(text)) {
@@ -113,8 +116,8 @@ function classifyWikiArticle(title: string, extract: string): {
 }
 
 /** Query German Wikipedia geosearch around a point (max radius 10km) with extracts & thumbnails */
-async function fetchWikipediaRing(center: Coordinates, radiusM: number, limit = 18): Promise<RawCandidate[]> {
-  const clamped = Math.max(1000, Math.min(10000, Math.round(radiusM)));
+async function fetchWikipediaRing(center: Coordinates, radiusM: number, limit = 22): Promise<RawCandidate[]> {
+  const clamped = Math.max(800, Math.min(10000, Math.round(radiusM)));
   const url =
     `https://de.wikipedia.org/w/api.php?action=query&generator=geosearch` +
     `&ggscoord=${center.lat.toFixed(5)}|${center.lon.toFixed(5)}` +
@@ -124,7 +127,7 @@ async function fetchWikipediaRing(center: Coordinates, radiusM: number, limit = 
     `&format=json&origin=*`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6500);
+  const timeout = setTimeout(() => controller.abort(), 6000);
   try {
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return [];
@@ -156,7 +159,7 @@ async function fetchWikipediaRing(center: Coordinates, radiusM: number, limit = 
         categoryLabel: cls.categoryLabel,
         description:
           extract ||
-          'Ein spannendes Ausflugsziel in deiner Region – ideal für eine spontane Entdeckungstour.',
+          'Ein interessantes Ziel direkt in deiner Umgebung – ideal für eine spontane Entdeckungstour.',
         imageUrl: page.thumbnail?.source,
         wikipediaUrl: page.fullurl,
         source: 'wikipedia',
@@ -171,157 +174,247 @@ async function fetchWikipediaRing(center: Coordinates, radiusM: number, limit = 
   }
 }
 
-/** Query OpenStreetMap Overpass for cafes, viewpoints, castles, biergartens */
+/**
+ * Reliable hyper-local OpenStreetMap search via Nominatim bounded viewbox.
+ * Strictly stays inside the exact bounding box of hardMaxKm — great for walking (1h) & cycling!
+ */
+async function fetchNominatimBoundedPois(
+  origin: Coordinates,
+  radiusKm: number,
+  mood: MoodType
+): Promise<RawCandidate[]> {
+  const dLat = radiusKm / 111.32;
+  const dLon = radiusKm / (111.32 * Math.max(0.2, Math.cos((origin.lat * Math.PI) / 180)));
+  const viewbox = `${(origin.lon - dLon).toFixed(5)},${(origin.lat + dLat).toFixed(5)},${(origin.lon + dLon).toFixed(5)},${(origin.lat - dLat).toFixed(5)}`;
+
+  const querySpecs: Record<MoodType, Array<{ q: string; cat: MoodType; label: string; indoor: boolean }>> = {
+    kaffee: [
+      { q: 'cafe', cat: 'kaffee', label: 'Café', indoor: true },
+      { q: 'biergarten', cat: 'kaffee', label: 'Biergarten & Einkehr', indoor: false },
+      { q: 'konditorei', cat: 'kaffee', label: 'Konditorei & Café', indoor: true },
+    ],
+    aussicht: [
+      { q: 'aussichtspunkt', cat: 'aussicht', label: 'Aussichtspunkt', indoor: false },
+      { q: 'park', cat: 'aussicht', label: 'Park & Natur', indoor: false },
+      { q: 'biergarten', cat: 'kaffee', label: 'Biergarten & Natur', indoor: false },
+    ],
+    kultur: [
+      { q: 'museum', cat: 'kultur', label: 'Museum', indoor: true },
+      { q: 'kirche', cat: 'kultur', label: 'Kirche & Kultur', indoor: true },
+      { q: 'schloss', cat: 'kultur', label: 'Schloss & Geschichte', indoor: true },
+    ],
+    unbekannt: [
+      { q: 'park', cat: 'aussicht', label: 'Park & Spaziergang', indoor: false },
+      { q: 'cafe', cat: 'kaffee', label: 'Café in der Nähe', indoor: true },
+      { q: 'biergarten', cat: 'kaffee', label: 'Biergarten', indoor: false },
+    ],
+  };
+
+  const specs = querySpecs[mood];
+  const results: RawCandidate[] = [];
+
+  await Promise.all(
+    specs.map(async (spec) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const url =
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(spec.q)}` +
+          `&format=jsonv2&bounded=1&viewbox=${viewbox}&limit=10&accept-language=de&addressdetails=1`;
+        const res = await fetch(url, {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (!res.ok) return;
+        const rows = (await res.json()) as Array<{
+          place_id: number;
+          name?: string;
+          display_name?: string;
+          lat: string;
+          lon: string;
+          class?: string;
+          type?: string;
+          address?: Record<string, string>;
+        }>;
+        for (const r of rows) {
+          const lat = Number(r.lat);
+          const lon = Number(r.lon);
+          const name = (r.name || '').trim();
+          if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+          // Skip generic street/highway/residential hits
+          if (r.class === 'highway' || r.type === 'residential' || r.type === 'parking') continue;
+          // Skip bare town names for park query if identical to city
+          if (spec.q === 'park' && (r.class === 'boundary' || r.type === 'administrative')) continue;
+
+          const addr = r.address || {};
+          const city = addr.village || addr.town || addr.suburb || addr.city || '';
+          const street = addr.road ? `${addr.road}${addr.house_number ? ' ' + addr.house_number : ''}` : '';
+          const address = [street, city].filter(Boolean).join(', ') || undefined;
+
+          let desc = `Schönes Ziel in ${city || 'deiner direkten Umgebung'} – ideal für einen spontanen Abstecher.`;
+          if (spec.cat === 'kaffee') {
+            desc = city
+              ? `Gemütliche Einkehr in ${city} – perfekt für eine Pause bei Kaffee, Kuchen oder einer kleinen Stärkung.`
+              : 'Gemütliche Einkehr direkt in Reichweite für eine entspannte Pause.';
+          } else if (spec.cat === 'aussicht') {
+            desc = city
+              ? `Grüne Auszeit & frische Luft in ${city} – entspannt erreichbar im gewählten Zeitbudget.`
+              : 'Natur, Grünflächen und frische Luft direkt in Reichweite.';
+          } else if (spec.cat === 'kultur') {
+            desc = city
+              ? `Kultur- und Geschichtsziel in ${city} – lohnt sich für einen entspannten Spaziergang oder Abstecher.`
+              : 'Kulturelles Ziel direkt in deiner Nähe.';
+          }
+
+          results.push({
+            id: `nom-${r.place_id}`,
+            name,
+            lat,
+            lon,
+            category: spec.cat,
+            categoryLabel: spec.label,
+            description: desc,
+            address,
+            source: 'osm',
+            isIndoorFriendly: spec.indoor,
+          });
+        }
+      } catch {
+        clearTimeout(timer);
+      }
+    })
+  );
+
+  return results;
+}
+
+/** Optional Overpass bonus query (nodes + ways via `nwr` + `out center`), strictly non-blocking */
 async function fetchOverpassPoints(
   center: Coordinates,
   radiusMeters: number,
   mood: MoodType
 ): Promise<RawCandidate[]> {
-  // Keep Overpass radius reasonable so query finishes fast
-  const r = Math.min(28000, Math.max(2500, Math.round(radiusMeters)));
+  const r = Math.min(25000, Math.max(1200, Math.round(radiusMeters)));
   let filters = '';
 
   if (mood === 'kaffee') {
     filters = `
-      node["amenity"="cafe"]["name"](around:${r},${center.lat},${center.lon});
-      node["amenity"="biergarten"]["name"](around:${r},${center.lat},${center.lon});
-      node["shop"="pastry"]["name"](around:${r},${center.lat},${center.lon});
-      node["shop"="farm"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["amenity"~"^(cafe|biergarten|ice_cream)$"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["shop"~"^(pastry|farm)$"]["name"](around:${r},${center.lat},${center.lon});
     `;
   } else if (mood === 'aussicht') {
     filters = `
-      node["tourism"="viewpoint"]["name"](around:${r},${center.lat},${center.lon});
-      node["man_made"="tower"]["tower:type"="observation"]["name"](around:${r},${center.lat},${center.lon});
-      node["natural"="peak"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["tourism"="viewpoint"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["man_made"="tower"]["tower:type"="observation"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["natural"="peak"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["leisure"~"^(park|nature_reserve)$"]["name"](around:${r},${center.lat},${center.lon});
     `;
   } else if (mood === 'kultur') {
     filters = `
-      node["historic"="castle"]["name"](around:${r},${center.lat},${center.lon});
-      node["tourism"="museum"]["name"](around:${r},${center.lat},${center.lon});
-      node["historic"="monastery"]["name"](around:${r},${center.lat},${center.lon});
-      node["historic"="ruins"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["historic"~"^(castle|monastery|ruins|memorial)$"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["tourism"="museum"]["name"](around:${r},${center.lat},${center.lon});
     `;
   } else {
     filters = `
-      node["tourism"="viewpoint"]["name"](around:${r},${center.lat},${center.lon});
-      node["amenity"="biergarten"]["name"](around:${r},${center.lat},${center.lon});
-      node["historic"="castle"]["name"](around:${r},${center.lat},${center.lon});
-      node["amenity"="cafe"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["tourism"="viewpoint"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["amenity"="biergarten"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["leisure"="park"]["name"](around:${r},${center.lat},${center.lon});
+      nwr["historic"="castle"]["name"](around:${r},${center.lat},${center.lon});
     `;
   }
 
-  const query = `[out:json][timeout:6];(${filters});out body 45;`;
-  const endpoints = [
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
-  ];
+  const query = `[out:json][timeout:5];(${filters});out center 35;`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: `data=${encodeURIComponent(query)}`,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const json = await res.json();
+    const elements = Array.isArray(json.elements) ? json.elements : [];
 
-  for (const endpoint of endpoints) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        body: `data=${encodeURIComponent(query)}`,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const json = await res.json();
-      const elements = Array.isArray(json.elements) ? json.elements : [];
+    return elements
+      .map((el: { id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }): RawCandidate | null => {
+        const lat = el.lat ?? el.center?.lat;
+        const lon = el.lon ?? el.center?.lon;
+        const tags = el.tags || {};
+        if (!lat || !lon || !tags.name) return null;
 
-      return elements
-        .filter((el: { lat?: number; lon?: number; tags?: { name?: string } }) => el.lat && el.lon && el.tags?.name)
-        .map((el: { id: number; lat: number; lon: number; tags: Record<string, string> }) => {
-          const tags = el.tags;
-          let category: MoodType = mood === 'unbekannt' ? 'unbekannt' : mood;
-          let categoryLabel = 'Ausflugsziel';
-          let isIndoorFriendly = false;
+        let category: MoodType = mood === 'unbekannt' ? 'unbekannt' : mood;
+        let categoryLabel = 'Ausflugsziel';
+        let isIndoorFriendly = false;
 
-          if (tags.amenity === 'cafe' || tags.shop === 'pastry') {
-            category = 'kaffee';
-            categoryLabel = tags.shop === 'pastry' ? 'Konditorei & Café' : 'Café';
-            isIndoorFriendly = true;
-          } else if (tags.amenity === 'biergarten') {
-            category = 'kaffee';
-            categoryLabel = 'Biergarten & Einkehr';
-            isIndoorFriendly = false;
-          } else if (tags.shop === 'farm') {
-            category = 'kaffee';
-            categoryLabel = 'Hofladen & Hofcafé';
-            isIndoorFriendly = true;
-          } else if (tags.tourism === 'viewpoint' || tags['tower:type'] === 'observation') {
-            category = 'aussicht';
-            categoryLabel = tags['tower:type'] === 'observation' ? 'Aussichtsturm' : 'Aussichtspunkt';
-          } else if (tags.natural === 'peak') {
-            category = 'aussicht';
-            categoryLabel = 'Gipfel & Panorama';
-          } else if (tags.tourism === 'museum') {
-            category = 'kultur';
-            categoryLabel = 'Museum';
-            isIndoorFriendly = true;
-          } else if (tags.historic === 'castle' || tags.historic === 'ruins') {
-            category = 'kultur';
-            categoryLabel = tags.historic === 'ruins' ? 'Burgruine' : 'Burg & Schloss';
-            isIndoorFriendly = tags.historic === 'castle';
-          } else if (tags.historic === 'monastery') {
-            category = 'kultur';
-            categoryLabel = 'Kloster';
-            isIndoorFriendly = true;
-          }
+        if (tags.amenity === 'cafe' || tags.amenity === 'ice_cream' || tags.shop === 'pastry') {
+          category = 'kaffee';
+          categoryLabel = tags.shop === 'pastry' ? 'Konditorei & Café' : 'Café';
+          isIndoorFriendly = true;
+        } else if (tags.amenity === 'biergarten') {
+          category = 'kaffee';
+          categoryLabel = 'Biergarten & Einkehr';
+          isIndoorFriendly = false;
+        } else if (tags.shop === 'farm') {
+          category = 'kaffee';
+          categoryLabel = 'Hofladen & Hofcafé';
+          isIndoorFriendly = true;
+        } else if (tags.tourism === 'viewpoint' || tags['tower:type'] === 'observation') {
+          category = 'aussicht';
+          categoryLabel = tags['tower:type'] === 'observation' ? 'Aussichtsturm' : 'Aussichtspunkt';
+        } else if (tags.natural === 'peak') {
+          category = 'aussicht';
+          categoryLabel = 'Gipfel & Panorama';
+        } else if (tags.leisure === 'park' || tags.leisure === 'nature_reserve') {
+          category = 'aussicht';
+          categoryLabel = 'Park & Natur';
+        } else if (tags.tourism === 'museum') {
+          category = 'kultur';
+          categoryLabel = 'Museum';
+          isIndoorFriendly = true;
+        } else if (tags.historic) {
+          category = 'kultur';
+          categoryLabel = tags.historic === 'monastery' ? 'Kloster' : 'Geschichte & Kultur';
+          isIndoorFriendly = tags.historic === 'castle' || tags.historic === 'monastery';
+        }
 
-          const city = tags['addr:city'] || tags['addr:village'] || '';
-          const street = tags['addr:street']
-            ? `${tags['addr:street']}${tags['addr:housenumber'] ? ' ' + tags['addr:housenumber'] : ''}`
-            : '';
-          const address = [street, city].filter(Boolean).join(', ') || undefined;
+        const city = tags['addr:city'] || tags['addr:village'] || '';
+        const street = tags['addr:street']
+          ? `${tags['addr:street']}${tags['addr:housenumber'] ? ' ' + tags['addr:housenumber'] : ''}`
+          : '';
+        const address = [street, city].filter(Boolean).join(', ') || undefined;
 
-          const descParts: string[] = [];
-          if (tags.description) {
-            descParts.push(tags.description);
-          } else if (category === 'kaffee') {
-            descParts.push(
-              city
-                ? `Gemütliche Einkehr in ${city} – ideal für eine Pause bei Kaffee, Kuchen oder einer kleinen Stärkung.`
-                : 'Beliebte Einkehr für eine entspannte Pause bei Kaffee & Kuchen.'
-            );
-          } else if (category === 'aussicht') {
-            descParts.push(
-              tags.ele
-                ? `Aussichtspunkt auf ${tags.ele} m Höhe – ideal zum Durchatmen und Landschaft genießen.`
-                : 'Schöner Aussichtspunkt in der Region – perfekt für einen spontanen Stopp.'
-            );
-          } else {
-            descParts.push(
-              city
-                ? `Kulturelles Ziel in ${city} – lohnt sich für einen entspannten Entdecker-Abstecher.`
-                : 'Sehenswerter Kultur- und Geschichtsort in deiner Umgebung.'
-            );
-          }
-
-          return {
-            id: `osm-${el.id}`,
-            name: tags.name,
-            lat: el.lat,
-            lon: el.lon,
-            category,
-            categoryLabel,
-            description: descParts.join(' '),
-            website: tags.website || tags['contact:website'],
-            openingHours: tags.opening_hours,
-            elevation: tags.ele ? `${tags.ele} m` : undefined,
-            address,
-            source: 'osm' as const,
-            isIndoorFriendly,
-          };
-        });
-    } catch {
-      clearTimeout(timer);
-      continue;
-    }
+        return {
+          id: `osm-${el.id}`,
+          name: tags.name,
+          lat,
+          lon,
+          category,
+          categoryLabel,
+          description:
+            tags.description ||
+            (city
+              ? `${categoryLabel} in ${city} – ideal passend für dein gewähltes Zeitbudget.`
+              : `${categoryLabel} in deiner direkten Reichweite.`),
+          website: tags.website || tags['contact:website'],
+          openingHours: tags.opening_hours,
+          elevation: tags.ele ? `${tags.ele} m` : undefined,
+          address,
+          source: 'osm' as const,
+          isIndoorFriendly,
+        };
+      })
+      .filter((x: RawCandidate | null): x is RawCandidate => x !== null);
+  } catch {
+    clearTimeout(timer);
+    return [];
   }
-  return [];
 }
 
 const poolCache = new Map<string, { timestamp: number; items: Destination[] }>();
@@ -336,45 +429,56 @@ export async function findDestinations(params: {
   forceRefresh?: boolean;
 }): Promise<Destination[]> {
   const { origin, transport, budget, mood, fogCircles, preferDry = false, forceRefresh = false } = params;
-  const { minKm, maxKm } = getRadiusRange(transport, budget);
-  const cacheKey = `${origin.lat.toFixed(2)}_${origin.lon.toFixed(2)}_${transport}_${budget}_${mood}`;
+  const { minKm, maxKm, hardMinKm, hardMaxKm } = getRadiusRange(transport, budget);
+  const cacheKey = `${origin.lat.toFixed(3)}_${origin.lon.toFixed(3)}_${transport}_${budget}_${mood}`;
 
-  let candidates: RawCandidate[] = [];
   const cached = poolCache.get(cacheKey);
-
   if (!forceRefresh && cached && Date.now() - cached.timestamp < 15 * 60 * 1000) {
-    // Re-evaluate fog status & rain preference on cached destinations
-    return rankDestinations(cached.items, fogCircles, mood, preferDry);
+    return rankDestinations(
+      cached.items.filter((d) => d.distanceKm >= hardMinKm && d.distanceKm <= hardMaxKm),
+      fogCircles,
+      mood,
+      preferDry,
+      minKm,
+      maxKm
+    );
   }
 
-  // Build smart search centers covering the desired distance ring
-  const midKm = (minKm + maxKm) * 0.5;
+  // 1. Wikipedia rings strictly sized to fit inside hardMaxKm
   const wikiPromises: Promise<RawCandidate[]>[] = [];
-
-  if (maxKm <= 12) {
-    wikiPromises.push(fetchWikipediaRing(origin, maxKm * 1000, 25));
+  if (hardMaxKm <= 10) {
+    wikiPromises.push(fetchWikipediaRing(origin, hardMaxKm * 1000, 30));
   } else {
-    // Pick 4 compass rings at midKm (slightly randomized angle so refreshes discover new corners!)
+    const midKm = (minKm + maxKm) * 0.5;
     const baseAngle = forceRefresh ? Math.floor(Math.random() * 90) : 25;
+    const ringRadiusM = Math.min(10000, Math.round((maxKm - minKm) * 550));
     for (let i = 0; i < 4; i++) {
       const pt = offsetPoint(origin, midKm, baseAngle + i * 90);
-      wikiPromises.push(fetchWikipediaRing(pt, 10000, 14));
+      wikiPromises.push(fetchWikipediaRing(pt, ringRadiusM, 14));
     }
   }
 
-  // Overpass query centered on origin (for short/medium) or a shifted sample point (for long trips)
+  // 2. Nominatim bounded search (especially awesome for short/medium radii <= 30 km!)
+  const nomPromise =
+    hardMaxKm <= 35
+      ? fetchNominatimBoundedPois(origin, hardMaxKm, mood)
+      : Promise.resolve<RawCandidate[]>([]);
+
+  // 3. Optional Overpass query inside exact radius
   const osmCenter =
-    maxKm <= 35 ? origin : offsetPoint(origin, Math.min(midKm * 0.75, 45), (Math.random() * 360));
-  const osmRadiusM = Math.min(maxKm * 1000, 26000);
+    hardMaxKm <= 28
+      ? origin
+      : offsetPoint(origin, Math.min((minKm + maxKm) * 0.5, 45), Math.random() * 360);
+  const osmRadiusM = Math.min(hardMaxKm * 1000, 24000);
   const osmPromise = fetchOverpassPoints(osmCenter, osmRadiusM, mood);
 
-  const [osmRes, ...wikiRes] = await Promise.all([osmPromise, ...wikiPromises]);
-  candidates = [...osmRes, ...wikiRes.flat()];
+  const [nomRes, osmRes, ...wikiRes] = await Promise.all([nomPromise, osmPromise, ...wikiPromises]);
+  const candidates: RawCandidate[] = [...nomRes, ...osmRes, ...wikiRes.flat()];
 
-  // Add curated highlights that match the distance range (or nearby)
+  // 4. Add curated highlights ONLY if they are strictly within [hardMinKm, hardMaxKm]!
   for (const seed of CURATED_DESTINATIONS) {
     const d = haversineKm(origin, seed);
-    if (d >= Math.max(0.5, minKm * 0.5) && d <= maxKm * 1.35) {
+    if (d >= hardMinKm && d <= hardMaxKm) {
       candidates.push({
         id: `curated-${seed.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
         name: seed.name,
@@ -389,7 +493,7 @@ export async function findDestinations(params: {
     }
   }
 
-  // Deduplicate by normalized name & proximity
+  // 5. Deduplicate & apply IRONCLAD distance gate [hardMinKm, hardMaxKm]
   const seenNames = new Set<string>();
   const enriched: Destination[] = [];
 
@@ -397,8 +501,18 @@ export async function findDestinations(params: {
     const norm = raw.name.trim().toLowerCase();
     if (seenNames.has(norm)) continue;
     const dist = haversineKm(origin, raw);
-    // Allow generous bounds if few results exist, tighten later in ranking
-    if (dist < Math.max(0.3, minKm * 0.45) || dist > maxKm * 1.45) continue;
+
+    // STRICT HARD CAP: Never suggest anything unreachable in the chosen transport + time budget!
+    if (dist < hardMinKm || dist > hardMaxKm) continue;
+
+    // For short walking/cycling radii, skip bare municipality/village articles ("Neubiberg ist eine Gemeinde...")
+    if (
+      hardMaxKm <= 6 &&
+      raw.source === 'wikipedia' &&
+      /\bist eine (gemeinde|stadt|markt)|ist ein (ortsteil|stadtteil|gemeindeteil)\b/i.test(raw.description)
+    ) {
+      continue;
+    }
 
     seenNames.add(norm);
     const brng = bearingDegrees(origin, raw);
@@ -412,62 +526,46 @@ export async function findDestinations(params: {
     });
   }
 
-  // Fallback: if offline or remote region yielded zero results, synthesize nearest curated destinations
-  if (enriched.length === 0) {
-    const nearestCurated = CURATED_DESTINATIONS.map((seed) => {
-      const dist = haversineKm(origin, seed);
-      const brng = bearingDegrees(origin, seed);
-      return {
-        id: `curated-${seed.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
-        name: seed.name,
-        lat: seed.lat,
-        lon: seed.lon,
-        category: seed.category,
-        categoryLabel: seed.categoryLabel,
-        description: seed.description,
-        source: 'curated' as const,
-        isIndoorFriendly: seed.isIndoorFriendly,
-        distanceKm: Math.round(dist * 10) / 10,
-        bearingDeg: Math.round(brng),
-        compassDir: compassDirectionDe(brng),
-        estimatedMinutes: estimateTravelMinutes(dist, transport),
-        isInFog: isPointInFog(seed, fogCircles),
-      };
-    })
-      .sort((a, b) => a.distanceKm - b.distanceKm)
-      .slice(0, 8);
-    return rankDestinations(nearestCurated, fogCircles, mood, preferDry);
+  if (enriched.length > 0) {
+    poolCache.set(cacheKey, { timestamp: Date.now(), items: enriched });
   }
-
-  poolCache.set(cacheKey, { timestamp: Date.now(), items: enriched });
-  return rankDestinations(enriched, fogCircles, mood, preferDry);
+  return rankDestinations(enriched, fogCircles, mood, preferDry, minKm, maxKm);
 }
 
 function rankDestinations(
   items: Destination[],
   fogCircles: FogCircle[],
   mood: MoodType,
-  preferDry: boolean
+  preferDry: boolean,
+  idealMinKm: number,
+  idealMaxKm: number
 ): Destination[] {
   const scored = items.map((item) => {
     const inFog = isPointInFog(item, fogCircles);
-    let score = Math.random() * 2.5; // slight organic freshness
+    let score = Math.random() * 2.2;
 
-    // Mood match
+    // Prefer destinations inside the sweet spot [idealMinKm, idealMaxKm]
+    if (item.distanceKm >= idealMinKm && item.distanceKm <= idealMaxKm) {
+      score += 3.5;
+    }
+
+    // Mood match (strong weight so Aussicht always shows parks/nature/viewpoints first!)
     if (mood === 'unbekannt') {
-      if (inFog) score += 8;
-      else score -= 4;
+      if (inFog) score += 10;
+      else score -= 3;
     } else if (item.category === mood) {
-      score += 7;
+      score += 14;
+    } else {
+      score -= 3;
     }
 
     // Novelty bonus for undiscovered areas
-    if (inFog) score += 2.2;
+    if (inFog) score += 2.0;
 
-    // Rich content bonus (image, curated, detailed description)
-    if (item.imageUrl) score += 2.2;
-    if (item.source === 'curated') score += 1.5;
-    if (item.description.length > 70) score += 1;
+    // Rich content bonus
+    if (item.imageUrl) score += 2.4;
+    if (item.source === 'curated') score += 1.8;
+    if (item.description.length > 75) score += 1;
 
     // Rain / weather awareness
     if (preferDry) {

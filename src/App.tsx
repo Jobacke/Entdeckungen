@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { BookOpen, Compass, Dices, Map as MapIcon } from 'lucide-react';
 import { ExplorerMapView } from './components/ExplorerMapView';
@@ -72,6 +72,7 @@ export default function App() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [loadingDestinations, setLoadingDestinations] = useState<boolean>(true);
+  const searchSeqRef = useRef<number>(0);
 
   const [locationModalOpen, setLocationModalOpen] = useState<boolean>(false);
   const [focusedDestination, setFocusedDestination] = useState<Destination | null>(null);
@@ -112,11 +113,14 @@ export default function App() {
     };
   }, [home.lat, home.lon, budget]);
 
-  // Search destinations when filters or home change
+  // Search destinations when filters or home change (with strict race-condition guard!)
   const runDestinationSearch = useCallback(
     async (opts?: { forceRefresh?: boolean; overrideMood?: MoodType }) => {
+      const mySeq = ++searchSeqRef.current;
       const targetMood = opts?.overrideMood ?? mood;
       setLoadingDestinations(true);
+      setDestinations([]);
+      setCurrentIndex(0);
       try {
         const list = await findDestinations({
           origin: { lat: home.lat, lon: home.lon },
@@ -127,10 +131,14 @@ export default function App() {
           preferDry,
           forceRefresh: opts?.forceRefresh,
         });
+        // Discard stale responses from an earlier transport/budget selection
+        if (mySeq !== searchSeqRef.current) return;
         setDestinations(list);
         setCurrentIndex(0);
       } finally {
-        setLoadingDestinations(false);
+        if (mySeq === searchSeqRef.current) {
+          setLoadingDestinations(false);
+        }
       }
     },
     [home.lat, home.lon, transport, budget, mood, fogCircles, preferDry]

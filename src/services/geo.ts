@@ -59,28 +59,39 @@ export function compassDirectionDe(deg: number): string {
   return dirs[idx];
 }
 
-/** Radius range (minKm, maxKm) for one-way trip given transport & budget */
-export function getRadiusRange(transport: TransportMode, budget: TimeBudget): { minKm: number; maxKm: number } {
-  const table: Record<TransportMode, Record<TimeBudget, { minKm: number; maxKm: number }>> = {
+/**
+ * Strictly realistic one-way crow-flies radius range for a ROUND-TRIP (Hin- & Rückweg + kleine Pause)
+ * given transport mode and total time budget.
+ * hardMaxKm is an ironclad upper bound that will NEVER be exceeded.
+ */
+export function getRadiusRange(
+  transport: TransportMode,
+  budget: TimeBudget
+): { minKm: number; maxKm: number; hardMinKm: number; hardMaxKm: number } {
+  const table: Record<
+    TransportMode,
+    Record<TimeBudget, { minKm: number; maxKm: number; hardMinKm: number; hardMaxKm: number }>
+  > = {
     mopped: {
-      '1h': { minKm: 8, maxKm: 28 },
-      halbtag: { minKm: 22, maxKm: 75 },
-      ganztag: { minKm: 55, maxKm: 155 },
+      '1h': { minKm: 6, maxKm: 22, hardMinKm: 3, hardMaxKm: 26 },
+      halbtag: { minKm: 20, maxKm: 68, hardMinKm: 12, hardMaxKm: 80 },
+      ganztag: { minKm: 50, maxKm: 145, hardMinKm: 30, hardMaxKm: 170 },
     },
     rad: {
-      '1h': { minKm: 2.5, maxKm: 9 },
-      halbtag: { minKm: 8, maxKm: 26 },
-      ganztag: { minKm: 20, maxKm: 52 },
+      '1h': { minKm: 1.5, maxKm: 6.5, hardMinKm: 0.8, hardMaxKm: 8.0 },
+      halbtag: { minKm: 6, maxKm: 22, hardMinKm: 3.5, hardMaxKm: 26 },
+      ganztag: { minKm: 18, maxKm: 48, hardMinKm: 12, hardMaxKm: 56 },
     },
     fuss: {
-      '1h': { minKm: 0.5, maxKm: 2.8 },
-      halbtag: { minKm: 2, maxKm: 7.5 },
-      ganztag: { minKm: 5, maxKm: 14 },
+      // 4.5 km/h walking speed (~3.6 km/h straight-line): 1h round-trip => max ~2.0-2.2 km one-way!
+      '1h': { minKm: 0.3, maxKm: 2.0, hardMinKm: 0.15, hardMaxKm: 2.2 },
+      halbtag: { minKm: 1.5, maxKm: 5.5, hardMinKm: 0.8, hardMaxKm: 6.5 },
+      ganztag: { minKm: 4.5, maxKm: 12.0, hardMinKm: 2.5, hardMaxKm: 14.0 },
     },
     auto_bahn: {
-      '1h': { minKm: 6, maxKm: 25 },
-      halbtag: { minKm: 18, maxKm: 68 },
-      ganztag: { minKm: 50, maxKm: 145 },
+      '1h': { minKm: 5, maxKm: 20, hardMinKm: 2.5, hardMaxKm: 24 },
+      halbtag: { minKm: 18, maxKm: 62, hardMinKm: 10, hardMaxKm: 75 },
+      ganztag: { minKm: 45, maxKm: 140, hardMinKm: 28, hardMaxKm: 165 },
     },
   };
   return table[transport][budget];
