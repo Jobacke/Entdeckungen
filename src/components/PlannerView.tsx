@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Bike,
   Car,
@@ -106,6 +106,7 @@ export function PlannerView({
   onMarkVisited,
 }: PlannerViewProps) {
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const activeCardRef = useRef<HTMLDivElement | null>(null);
   const advice = weather ? getWeatherAdvice(weather) : null;
   const radius = getRadiusRange(transport, budget);
   const currentDest = destinations[currentIndex] || null;
@@ -326,7 +327,7 @@ export function PlannerView({
           </p>
         </div>
       ) : currentDest ? (
-        <div className="space-y-3">
+        <div ref={activeCardRef} className="space-y-3 scroll-mt-24">
           <DestinationCard
             destination={currentDest}
             transport={transport}
@@ -351,33 +352,41 @@ export function PlannerView({
                 className="w-full px-4 py-3 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#1F4E3D] hover:bg-[#F7F3EB] transition cursor-pointer"
               >
                 <span>
-                  Weitere {destinations.length - 1} passende Ziele in der Nähe anzeigen
+                  Alle {destinations.length} gefundenen Ziele in der Liste anzeigen
                 </span>
                 <RefreshCw className={`w-4 h-4 transition-transform ${showAlternatives ? 'rotate-180' : ''}`} />
               </button>
 
               {showAlternatives && (
-                <div className="divide-y divide-[#1F4E3D]/10 border-t border-[#1F4E3D]/10 max-h-72 overflow-y-auto">
-                  {destinations.slice(0, 10).map((d, idx) => (
+                <div className="divide-y divide-[#1F4E3D]/10 border-t border-[#1F4E3D]/10 max-h-[420px] overflow-y-auto">
+                  {destinations.map((d, idx) => (
                     <button
                       key={d.id}
                       type="button"
-                      onClick={() => onSelectIndex(idx)}
+                      onClick={() => {
+                        onSelectIndex(idx);
+                        activeCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
                       className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
                         idx === currentIndex ? 'bg-[#F1E9DA]' : 'hover:bg-[#FAF7F2]'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="font-semibold text-sm text-[#1E2421] truncate flex items-center gap-1.5">
-                          <span>{d.name}</span>
-                          {d.isInFog && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#D49A3A]/25 text-[#8A5A12] font-bold">
-                              Nebel
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-[#64746D]">
-                          {d.categoryLabel} · {d.distanceKm.toFixed(1).replace('.', ',')} km {d.compassDir}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xs font-bold text-[#64746D] w-7 shrink-0">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm text-[#1E2421] truncate flex items-center gap-1.5">
+                            <span>{d.name}</span>
+                            {d.isInFog && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#D49A3A]/25 text-[#8A5A12] font-bold shrink-0">
+                                Nebel
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#64746D]">
+                            {d.categoryLabel} · {d.distanceKm.toFixed(1).replace('.', ',')} km {d.compassDir}
+                          </div>
                         </div>
                       </div>
                       <span className="text-xs font-bold text-[#1F4E3D] shrink-0">
