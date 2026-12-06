@@ -139,199 +139,205 @@ export function PlannerView({
     );
 
   return (
-    <div className="space-y-5">
-      {/* Live Weather Banner */}
+    <div className="space-y-3.5">
+      {/* Slim Live Weather Strip */}
       <section
-        className={`rounded-3xl p-4 sm:p-5 border shadow-xs transition ${
+        className={`rounded-2xl px-3.5 py-2.5 border transition ${
           advice?.tone === 'rain'
-            ? 'bg-sky-50/90 border-sky-200'
+            ? 'bg-sky-50/80 border-sky-200/80'
             : advice?.tone === 'caution'
-            ? 'bg-amber-50/90 border-amber-200'
-            : 'bg-[#FFFDF9] border-[#1F4E3D]/15'
+            ? 'bg-amber-50/80 border-amber-200/80'
+            : 'bg-white/80 backdrop-blur-sm border-[#1F4E3D]/10'
         }`}
       >
         {weatherLoading && !weather ? (
-          <div className="flex items-center gap-3 text-sm text-[#54635C]">
-            <Loader2 className="w-5 h-5 animate-spin text-[#1F4E3D]" />
-            <span>Live-Wetter für {home.name} wird geprüft…</span>
+          <div className="flex items-center gap-2 text-xs text-[#54635C]">
+            <Loader2 className="w-4 h-4 animate-spin text-[#1F4E3D]" />
+            <span>Live-Wetter für {home.name}…</span>
           </div>
         ) : weather && advice ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-white border border-[#1F4E3D]/10 shadow-xs flex items-center justify-center shrink-0">
-                <WeatherIcon icon={weather.icon} className="w-7 h-7" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-display font-bold text-base sm:text-lg text-[#1E2421]">
-                    {weather.temperature}°C · {weather.description}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs sm:text-[13px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E2421]">
+                <WeatherIcon icon={weather.icon} className="w-4 h-4 shrink-0" />
+                <span>
+                  {weather.temperature}°C · {weather.description}
+                </span>
+              </span>
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#1F4E3D]/8 text-[#1F4E3D]">
+                {advice.headline}
+              </span>
+              <span className="hidden md:inline text-[#1F4E3D]/25">·</span>
+              <span className="inline-flex items-center gap-3 text-[11px] sm:text-xs text-[#5A6A63]">
+                <span className="inline-flex items-center gap-1" title="Regenrisiko">
+                  <Umbrella className="w-3.5 h-3.5 text-sky-600/80" />
+                  <span>{weather.rainProbability}%</span>
+                </span>
+                <span className="inline-flex items-center gap-1" title="Wind">
+                  <Wind className="w-3.5 h-3.5 text-[#1F4E3D]/70" />
+                  <span>{weather.windSpeed} km/h</span>
+                </span>
+                {weather.sunset && (
+                  <span className="inline-flex items-center gap-1" title="Sonnenuntergang">
+                    <Sunset className="w-3.5 h-3.5 text-[#C86D3B]" />
+                    <span>{weather.sunset} Uhr</span>
                   </span>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/80 border border-[#1F4E3D]/15 text-[#1F4E3D]">
-                    {advice.headline}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#4A5A53] mt-0.5">{advice.tip}</p>
-                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-[#5A6A63]">
-                  <span className="inline-flex items-center gap-1">
-                    <Umbrella className="w-3.5 h-3.5 text-sky-600" />
-                    Regenrisiko: <strong>{weather.rainProbability}%</strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Wind className="w-3.5 h-3.5 text-[#1F4E3D]" />
-                    Wind: <strong>{weather.windSpeed} km/h</strong>
-                  </span>
-                  {weather.sunset && (
-                    <span className="inline-flex items-center gap-1">
-                      <Sunset className="w-3.5 h-3.5 text-[#C86D3B]" />
-                      Sonnenuntergang: <strong>{weather.sunset} Uhr</strong>
-                    </span>
-                  )}
-                </div>
-              </div>
+                )}
+              </span>
             </div>
 
-            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border border-[#1F4E3D]/15 text-xs font-semibold text-[#1E2421] shrink-0 cursor-pointer select-none self-start sm:self-center">
-              <input
-                type="checkbox"
-                checked={preferDry}
-                onChange={(e) => onTogglePreferDry(e.target.checked)}
-                className="w-4 h-4 accent-[#1F4E3D] rounded"
-              />
-              <span>☔ Trockene Ziele bevorzugen</span>
-            </label>
+            <button
+              type="button"
+              onClick={() => onTogglePreferDry(!preferDry)}
+              aria-pressed={preferDry}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer shrink-0 ${
+                preferDry
+                  ? 'bg-[#1F4E3D] text-white border-[#1F4E3D] shadow-xs'
+                  : 'bg-[#FAF7F2] text-[#4A5A53] border-[#1F4E3D]/15 hover:border-[#1F4E3D]/35'
+              }`}
+              title="Bei Regenwetter überdachte & trockene Ziele bevorzugen"
+            >
+              <Umbrella className="w-3 h-3" />
+              <span>Trocken bevorzugen</span>
+            </button>
           </div>
         ) : (
-          <div className="text-sm text-[#54635C]">
-            Wetterdaten aktuell nicht verfügbar – die Ausflugs-Suche klappt trotzdem!
+          <div className="text-xs text-[#54635C]">
+            Wetterdaten aktuell nicht verfügbar – Ausflugs-Suche läuft normal weiter.
           </div>
         )}
       </section>
 
-      {/* 3-Step Quick Selector Card */}
-      <section className="bg-[#FFFDF9] rounded-3xl p-5 sm:p-6 border border-[#1F4E3D]/15 shadow-sm space-y-5">
-        {/* Step 1: Transport */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-base sm:text-lg font-bold text-[#1E2421]">
-              1. Womit geht&apos;s heute los?
-            </h2>
-            <span className="text-xs font-medium text-[#64746D]">
-              Max. {radius.hardMaxKm.toString().replace('.', ',')} km Luftlinie (Hin &amp; zurück im Zeitlimit)
+      {/* Compact Modern Filter & Action Bar */}
+      <section className="bg-white/85 backdrop-blur-sm rounded-2xl p-3 sm:p-3.5 border border-[#1F4E3D]/12 shadow-xs space-y-2.5">
+        {/* Row 1: Transport + Time Budget */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          {/* Transport Segmented Control */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-[#6D7B74] w-16 shrink-0">
+              Womit
+            </span>
+            <div className="grid grid-cols-4 sm:inline-flex gap-1 p-1 rounded-xl bg-[#F4F0E8] border border-[#1F4E3D]/8 w-full sm:w-auto">
+              {TRANSPORT_OPTIONS.map((opt) => {
+                const active = transport === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeTransport(opt.id)}
+                    title={opt.sub}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#1F4E3D] text-white shadow-xs'
+                        : 'text-[#4A5A53] hover:text-[#1E2421] hover:bg-white/60'
+                    }`}
+                  >
+                    <span className="text-sm leading-none">{opt.emoji}</span>
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Time Budget Segmented Control + Radius Hint */}
+          <div className="flex items-center justify-between lg:justify-end gap-2">
+            <div className="flex items-center gap-2 flex-1 sm:flex-initial">
+              <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-[#6D7B74] w-16 lg:w-auto shrink-0">
+                Zeit
+              </span>
+              <div className="grid grid-cols-3 sm:inline-flex gap-1 p-1 rounded-xl bg-[#F4F0E8] border border-[#1F4E3D]/8 w-full sm:w-auto">
+                {BUDGET_OPTIONS.map((opt) => {
+                  const active = budget === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onChangeBudget(opt.id)}
+                      title={opt.sub}
+                      className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#C86D3B] text-white shadow-xs'
+                          : 'text-[#4A5A53] hover:text-[#1E2421] hover:bg-white/60'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <span
+              className="hidden xl:inline-flex text-[11px] font-medium text-[#6D7B74] px-2 py-1 rounded-lg bg-[#FAF7F2] border border-[#1F4E3D]/8 whitespace-nowrap"
+              title="Maximale Luftlinie für Hin- und Rückweg im Zeitlimit"
+            >
+              ≤ {radius.hardMaxKm.toString().replace('.', ',')} km
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {TRANSPORT_OPTIONS.map((opt) => {
-              const active = transport === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onChangeTransport(opt.id)}
-                  className={`p-3.5 rounded-2xl border text-left transition active:scale-[0.98] cursor-pointer ${
-                    active
-                      ? 'bg-[#1F4E3D] text-white border-[#1F4E3D] shadow-md'
-                      : 'bg-[#FAF7F2] text-[#1E2421] border-[#1F4E3D]/15 hover:border-[#1F4E3D]/40'
-                  }`}
-                >
-                  <div className="text-2xl leading-none mb-1.5">{opt.emoji}</div>
-                  <div className="font-bold text-sm">{opt.label}</div>
-                  <div className={`text-[11px] mt-0.5 ${active ? 'text-[#D4E6DE]' : 'text-[#64746D]'}`}>
-                    {opt.sub}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Step 2: Time Budget */}
-        <div className="space-y-2.5">
-          <h2 className="font-display text-base sm:text-lg font-bold text-[#1E2421]">
-            2. Wie viel Zeit hast du?
-          </h2>
-          <div className="grid grid-cols-3 gap-2.5">
-            {BUDGET_OPTIONS.map((opt) => {
-              const active = budget === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onChangeBudget(opt.id)}
-                  className={`py-3 px-3 rounded-2xl border text-center transition active:scale-[0.98] cursor-pointer ${
-                    active
-                      ? 'bg-[#C86D3B] text-white border-[#C86D3B] shadow-md'
-                      : 'bg-[#FAF7F2] text-[#1E2421] border-[#1F4E3D]/15 hover:border-[#C86D3B]/40'
-                  }`}
-                >
-                  <div className="font-bold text-sm sm:text-base">{opt.label}</div>
-                  <div className={`text-[11px] mt-0.5 ${active ? 'text-orange-100' : 'text-[#64746D]'}`}>
-                    {opt.sub}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* Subtle Divider */}
+        <div className="h-px bg-[#1F4E3D]/8" />
 
-        {/* Step 3: Mood */}
-        <div className="space-y-2.5">
-          <h2 className="font-display text-base sm:text-lg font-bold text-[#1E2421]">
-            3. Worauf hast du Lust?
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {MOOD_OPTIONS.map((opt) => {
-              const Icon = opt.icon;
-              const active = mood === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onChangeMood(opt.id)}
-                  className={`p-3.5 rounded-2xl border text-left transition active:scale-[0.98] cursor-pointer ${
-                    active
-                      ? 'bg-[#1F4E3D] text-white border-[#1F4E3D] shadow-md'
-                      : 'bg-[#FAF7F2] text-[#1E2421] border-[#1F4E3D]/15 hover:border-[#1F4E3D]/40'
-                  }`}
-                >
-                  <Icon
-                    className={`w-5 h-5 mb-1.5 ${active ? 'text-[#F1C76A]' : 'text-[#C86D3B]'}`}
-                  />
-                  <div className="font-bold text-sm leading-tight">{opt.label}</div>
-                  <div className={`text-[11px] mt-0.5 ${active ? 'text-[#D4E6DE]' : 'text-[#64746D]'}`}>
-                    {opt.sub}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Primary Action Bar */}
-        <div className="pt-1 flex flex-col sm:flex-row gap-2.5">
-          <button
-            type="button"
-            onClick={() => onSearch(true)}
-            disabled={loadingDestinations}
-            className="flex-1 py-4 px-5 rounded-2xl bg-[#1F4E3D] text-white font-bold text-base flex items-center justify-center gap-2.5 hover:bg-[#163B2E] active:scale-[0.99] transition shadow-md disabled:opacity-60 cursor-pointer"
-          >
-            {loadingDestinations ? (
-              <Loader2 className="w-5 h-5 animate-spin text-[#F1C76A]" />
-            ) : (
-              <Compass className="w-5 h-5 text-[#F1C76A]" />
-            )}
-            <span>
-              {loadingDestinations ? 'Suche frische Ausflugsziele…' : 'Neuen Vorschlag zaubern'}
+        {/* Row 2: Mood Pills + Compact Actions */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          {/* Mood Pills */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-[#6D7B74] w-16 shrink-0">
+              Lust
             </span>
-          </button>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+              {MOOD_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const active = mood === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChangeMood(opt.id)}
+                    title={opt.sub}
+                    className={`inline-flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#1F4E3D] text-white border-[#1F4E3D] shadow-xs'
+                        : 'bg-[#FAF7F2] text-[#3F4E47] border-[#1F4E3D]/12 hover:border-[#1F4E3D]/35 hover:bg-white'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#F1C76A]' : 'text-[#C86D3B]'}`}
+                    />
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={onOpenWheel}
-            className="py-4 px-5 rounded-2xl bg-[#F1C76A] text-[#1E2421] font-bold text-base flex items-center justify-center gap-2 hover:bg-[#E7B952] active:scale-[0.99] transition shadow-sm cursor-pointer"
-          >
-            <Dices className="w-5 h-5" />
-            <span>Überraschungs-Rad</span>
-          </button>
+          {/* Compact Action Buttons */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSearch(true)}
+              disabled={loadingDestinations}
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#1F4E3D] text-white font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-1.5 hover:bg-[#163B2E] active:scale-[0.98] transition shadow-xs disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              {loadingDestinations ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#F1C76A]" />
+              ) : (
+                <Compass className="w-4 h-4 text-[#F1C76A]" />
+              )}
+              <span>{loadingDestinations ? 'Suche…' : 'Neuer Vorschlag'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenWheel}
+              className="px-3.5 py-2 rounded-xl bg-[#F1C76A]/90 text-[#1E2421] font-semibold text-xs sm:text-[13px] inline-flex items-center justify-center gap-1.5 hover:bg-[#E7B952] active:scale-[0.98] transition shadow-xs cursor-pointer whitespace-nowrap"
+              title="Zufälliges Ziel am Überraschungs-Rad drehen"
+            >
+              <Dices className="w-4 h-4" />
+              <span>Glücksrad</span>
+            </button>
+          </div>
         </div>
       </section>
 
