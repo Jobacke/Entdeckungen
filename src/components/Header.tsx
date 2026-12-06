@@ -10,6 +10,7 @@ interface HeaderProps {
   checkingUpdate: boolean;
   availableVersion: string | null;
   onCheckUpdate: () => void;
+  onOpenWeather: () => void;
   onOpenLocation: () => void;
 }
 
@@ -25,6 +26,7 @@ export function Header({
   checkingUpdate,
   availableVersion,
   onCheckUpdate,
+  onOpenWeather,
   onOpenLocation,
 }: HeaderProps) {
   const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
@@ -99,14 +101,17 @@ export function Header({
         {/* Location Pill + Live Weather Chip */}
         <div className="flex items-center gap-2 shrink-0">
           {weather && !weatherLoading && (
-            <div
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF7F2]/10 border border-white/15 text-xs font-medium"
-              title={`${weather.description}, Regenrisiko ${weather.rainProbability}%`}
+            <button
+              type="button"
+              onClick={onOpenWeather}
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF7F2]/10 hover:bg-[#FAF7F2]/20 active:scale-[0.98] border border-white/15 hover:border-[#F1C76A]/50 text-xs font-medium transition cursor-pointer"
+              title={`${weather.description}, Regenrisiko ${weather.rainProbability}% – Klicken für ausführlichen 7-Tage-Wetterbericht`}
+              aria-label="Ausführlichen Wetterbericht öffnen"
             >
               <WeatherIcon icon={weather.icon} className="w-4 h-4" />
               <span>{weather.temperature}°C</span>
               <span className="text-[#C4DBD1]">· {weather.rainProbability}% ☂️</span>
-            </div>
+            </button>
           )}
 
           <button

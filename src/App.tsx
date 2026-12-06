@@ -8,6 +8,7 @@ import { LogbookView } from './components/LogbookView';
 import { LuckyWheelView } from './components/LuckyWheelView';
 import { PlannerView } from './components/PlannerView';
 import { VisitModal } from './components/VisitModal';
+import { WeatherModal } from './components/WeatherModal';
 import { findDestinations } from './services/destinations';
 import { getRevealRadiusKm } from './services/geo';
 import {
@@ -75,6 +76,7 @@ export default function App() {
   const searchSeqRef = useRef<number>(0);
 
   const [locationModalOpen, setLocationModalOpen] = useState<boolean>(false);
+  const [weatherModalOpen, setWeatherModalOpen] = useState<boolean>(false);
   const [focusedDestination, setFocusedDestination] = useState<Destination | null>(null);
   const [visitModalState, setVisitModalState] = useState<{
     open: boolean;
@@ -462,6 +464,7 @@ export default function App() {
         checkingUpdate={checkingUpdate}
         availableVersion={availableVersion}
         onCheckUpdate={() => void checkForAppUpdate(true)}
+        onOpenWeather={() => setWeatherModalOpen(true)}
         onOpenLocation={() => setLocationModalOpen(true)}
       />
 
@@ -535,6 +538,7 @@ export default function App() {
             onMarkVisited={(dest, destWeather) =>
               setVisitModalState({ open: true, dest, weather: destWeather ?? weather })
             }
+            onOpenWeather={() => setWeatherModalOpen(true)}
           />
         )}
 
@@ -656,6 +660,12 @@ export default function App() {
         currentHome={home}
         onSelect={handleSelectHome}
         onClose={() => setLocationModalOpen(false)}
+      />
+
+      <WeatherModal
+        open={weatherModalOpen}
+        home={home}
+        onClose={() => setWeatherModalOpen(false)}
       />
 
       <VisitModal

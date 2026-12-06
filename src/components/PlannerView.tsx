@@ -52,6 +52,7 @@ interface PlannerViewProps {
   onOpenWheel: () => void;
   onShowOnMap: (dest: Destination) => void;
   onMarkVisited: (dest: Destination, destWeather: WeatherInfo | null) => void;
+  onOpenWeather: () => void;
 }
 
 const TRANSPORT_OPTIONS: Array<{
@@ -102,6 +103,7 @@ export function PlannerView({
   onOpenWheel,
   onShowOnMap,
   onMarkVisited,
+  onOpenWeather,
 }: PlannerViewProps) {
   const [showAlternatives, setShowAlternatives] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>('best');
@@ -152,7 +154,12 @@ export function PlannerView({
           </div>
         ) : weather && advice ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs sm:text-[13px]">
+            <button
+              type="button"
+              onClick={onOpenWeather}
+              className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-left text-xs sm:text-[13px] hover:opacity-85 transition cursor-pointer"
+              title="Tippen für ausführlichen Wetterbericht (24 Std. & 7 Tage)"
+            >
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E2421]">
                 <WeatherIcon icon={weather.icon} className="w-4 h-4 shrink-0" />
                 <span>
@@ -179,7 +186,7 @@ export function PlannerView({
                   </span>
                 )}
               </span>
-            </div>
+            </button>
 
             <button
               type="button"
