@@ -60,17 +60,25 @@ export function compassDirectionDe(deg: number): string {
 }
 
 export const TRANSPORT_ROAD_FACTOR: Record<TransportMode, number> = {
-  mopped: 1.32,
+  mopped: 1.3,
   rad: 1.25,
   fuss: 1.25,
-  auto_bahn: 1.28,
+  oepnv: 1.35,
 };
 
 export const TRANSPORT_AVG_SPEED_KMH: Record<TransportMode, number> = {
-  mopped: 58,
+  mopped: 60,
   rad: 17,
   fuss: 4.5,
-  auto_bahn: 62,
+  oepnv: 38,
+};
+
+/** One-way access/waiting/transfer overhead in minutes (e.g. walk to station + wait for S-Bahn/Bus) */
+export const TRANSPORT_OVERHEAD_MIN: Record<TransportMode, number> = {
+  mopped: 0,
+  rad: 0,
+  fuss: 0,
+  oepnv: 8,
 };
 
 /** Format hours in German style, e.g. 0.5 -> "0,5 Std.", 2 -> "2 Std.", 2.5 -> "2,5 Std." */
@@ -117,13 +125,17 @@ export function getRadiusRange(
   const { targetRoundTripMin, minRoundTripMin, maxRoundTripMin } = getTimeBoundsMinutes(budget);
   // Straight-line effective km/h = avgSpeed / roadFactor
   const effectiveKmh = TRANSPORT_AVG_SPEED_KMH[transport] / TRANSPORT_ROAD_FACTOR[transport];
-  // One-way distance = (roundTripMin / 2) / 60 * effectiveKmh
-  const roundTo1 = (v: number) => Math.max(0.2, Math.round(v * 10) / 10);
+  const overheadOneWay = TRANSPORT_OVERHEAD_MIN[transport];
+  // One-way distance = ((roundTripMin / 2) - overheadOneWay) / 60 * effectiveKmh
+  const oneWayDist = (rtMin: number) => {
+    const rideMin = Math.max(1, rtMin / 2 - overheadOneWay);
+    return Math.max(0.2, Math.round((rideMin / 60) * effectiveKmh * 10) / 10);
+  };
 
-  const hardMinKm = roundTo1((minRoundTripMin / 120) * effectiveKmh);
-  const hardMaxKm = roundTo1((maxRoundTripMin / 120) * effectiveKmh);
-  const minKm = roundTo1(((targetRoundTripMin * 0.8) / 120) * effectiveKmh);
-  const maxKm = roundTo1(((targetRoundTripMin * 1.05) / 120) * effectiveKmh);
+  const hardMinKm = oneWayDist(minRoundTripMin);
+  const hardMaxKm = oneWayDist(maxRoundTripMin);
+  const minKm = oneWayDist(targetRoundTripMin * 0.8);
+  const maxKm = oneWayDist(targetRoundTripMin * 1.05);
 
   return {
     minKm,
@@ -136,10 +148,11 @@ export function getRadiusRange(
   };
 }
 
-/** Realistic one-way travel time estimate in minutes */
+/** Realistic one-way travel time estimate in minutes (including ÖPNV access/waiting overhead) */
 export function estimateTravelMinutes(distanceKm: number, transport: TransportMode): number {
   const routeKm = distanceKm * TRANSPORT_ROAD_FACTOR[transport];
-  return Math.max(4, Math.round((routeKm / TRANSPORT_AVG_SPEED_KMH[transport]) * 60));
+  const rideMin = (routeKm / TRANSPORT_AVG_SPEED_KMH[transport]) * 60;
+  return Math.max(4, Math.round(TRANSPORT_OVERHEAD_MIN[transport] + rideMin));
 }
 
 export function formatMinutes(mins: number): string {
@@ -158,13 +171,13 @@ export function getRevealRadiusKm(transport: TransportMode): number {
       return 5;
     case 'mopped':
       return 8;
-    case 'auto_bahn':
-      return 7;
+    case 'oepnv':
+      return 6;
   }
 }
 
 export function buildAppleMapsUrl(lat: number, lon: number, name: string, transport: TransportMode): string {
-  const dirflg = transport === 'fuss' ? 'w' : transport === 'rad' ? 'w' : 'd';
+  const dirflg = transport === 'fuss' || transport === 'rad' ? 'w' : transport === 'oepnv' ? 'r' : 'd';
   const q = encodeURIComponent(name);
   return `https://maps.apple.com/?daddr=${lat.toFixed(6)},${lon.toFixed(6)}&q=${q}&dirflg=${dirflg}`;
 }
@@ -174,7 +187,7 @@ export function buildGoogleMapsUrl(lat: number, lon: number, transport: Transpor
     mopped: 'driving',
     rad: 'bicycling',
     fuss: 'walking',
-    auto_bahn: 'driving',
+    oepnv: 'transit',
   };
   return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}&travelmode=${modeMap[transport]}`;
 }

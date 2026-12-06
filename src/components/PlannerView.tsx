@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpDown,
   Bike,
-  Car,
   Coffee,
   Compass,
   Dices,
@@ -14,6 +13,7 @@ import {
   PanelRightOpen,
   Sparkles,
   Sunset,
+  TrainFront,
   Umbrella,
   Wind,
   X,
@@ -62,10 +62,10 @@ const TRANSPORT_OPTIONS: Array<{
   emoji: string;
   icon: typeof Bike;
 }> = [
-  { id: 'mopped', label: 'Mopped', sub: 'Kurven & Freiheit', emoji: '🏍️', icon: Compass },
+  { id: 'mopped', label: 'Mopped / Auto', sub: 'Mopped & Auto · Kurven & Landstraße', emoji: '🏍️', icon: Compass },
   { id: 'rad', label: 'Fahrrad', sub: 'Rad & E-Bike', emoji: '🚲', icon: Bike },
   { id: 'fuss', label: 'Zu Fuß', sub: 'Spazieren & Wandern', emoji: '🥾', icon: Footprints },
-  { id: 'auto_bahn', label: 'Auto / Bahn', sub: 'Entspannt ans Ziel', emoji: '🚗', icon: Car },
+  { id: 'oepnv', label: 'Bahn / ÖPNV', sub: 'S-Bahn, Zug & Bus (inkl. Wege-/Wartezeit)', emoji: '🚆', icon: TrainFront },
 ];
 
 const MOOD_OPTIONS: Array<{

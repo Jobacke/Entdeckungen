@@ -1,4 +1,4 @@
-export type TransportMode = 'mopped' | 'rad' | 'fuss' | 'auto_bahn';
+export type TransportMode = 'mopped' | 'rad' | 'fuss' | 'oepnv';
 
 /** Round-trip travel time budget in hours (e.g. 0.5 .. 8.0 in 0.5h steps) */
 export type TimeBudget = number;

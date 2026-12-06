@@ -41,10 +41,11 @@ interface LogbookViewProps {
   onJumpToMap: (lat: number, lon: number, name: string) => void;
 }
 
-const TRANSPORT_EMOJI: Record<TransportMode, string> = {
-  mopped: '🏍️ Mopped',
+const TRANSPORT_EMOJI: Record<string, string> = {
+  mopped: '🏍️ Mopped / Auto',
   rad: '🚲 Fahrrad',
   fuss: '🥾 Zu Fuß',
+  oepnv: '🚆 Bahn / ÖPNV',
   auto_bahn: '🚗 Auto / Bahn',
 };
 
@@ -249,10 +250,10 @@ export function LogbookView({
                   onChange={(e) => setAddTransport(e.target.value as TransportMode)}
                   className="px-3 py-2 rounded-xl border border-[#1F4E3D]/20 bg-white text-sm"
                 >
-                  <option value="mopped">🏍️ Mopped</option>
+                  <option value="mopped">🏍️ Mopped / Auto</option>
                   <option value="rad">🚲 Fahrrad</option>
                   <option value="fuss">🥾 Zu Fuß</option>
-                  <option value="auto_bahn">🚗 Auto / Bahn</option>
+                  <option value="oepnv">🚆 Bahn / ÖPNV</option>
                 </select>
               </div>
 

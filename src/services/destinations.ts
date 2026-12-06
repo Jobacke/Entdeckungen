@@ -520,6 +520,14 @@ export async function findDestinations(params: {
     const roundTripMin = oneWayMin * 2;
     if (roundTripMin < minRoundTripMin || roundTripMin > maxRoundTripMin) continue;
 
+    // For Bahn / ÖPNV, skip pure motorcycle pass / remote mountain-pass entries
+    if (
+      transport === 'oepnv' &&
+      /\b(mopped-pass|passstraße|passhöhe)\b/i.test(`${raw.categoryLabel} ${raw.name}`)
+    ) {
+      continue;
+    }
+
     // For short walking/cycling radii, skip bare municipality/village articles ("Neubiberg ist eine Gemeinde...")
     if (
       hardMaxKm <= 6 &&

@@ -37,10 +37,10 @@ interface DestinationCardProps {
 }
 
 const TRANSPORT_LABEL: Record<TransportMode, string> = {
-  mopped: 'mit dem Mopped',
+  mopped: 'mit Mopped / Auto',
   rad: 'mit dem Rad',
   fuss: 'zu Fuß',
-  auto_bahn: 'mit Auto / Bahn',
+  oepnv: 'mit Bahn / ÖPNV',
 };
 
 export function DestinationCard({
