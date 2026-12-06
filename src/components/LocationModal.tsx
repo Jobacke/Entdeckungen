@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2, LocateFixed, MapPin, Search, X } from 'lucide-react';
-import { getCurrentGpsPosition, QUICK_CITIES, reverseGeocode, searchLocations } from '../services/geo';
+import { getCurrentGpsPosition, reverseGeocode, searchLocations } from '../services/geo';
 import type { HomeLocation } from '../types';
 
 interface LocationModalProps {
@@ -31,7 +31,7 @@ export function LocationModal({ open, currentHome, onSelect, onClose }: Location
         setError('Keinen Ort mit diesem Namen gefunden. Probiere eine andere Schreibweise.');
       }
     } catch {
-      setError('Die Ortssuche ist gerade nicht erreichbar. Bitte wähle eine Stadt unten aus.');
+      setError('Die Ortssuche ist gerade nicht erreichbar. Bitte prüfe deine Internetverbindung oder nutze GPS.');
     } finally {
       setSearching(false);
     }
@@ -157,34 +157,6 @@ export function LocationModal({ open, currentHome, onSelect, onClose }: Location
             </div>
           )}
 
-          {/* Quick City Presets */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#64746D]">
-              Schnellauswahl
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {QUICK_CITIES.map((city) => {
-                const active = city.name === currentHome.name;
-                return (
-                  <button
-                    key={city.name}
-                    type="button"
-                    onClick={() => {
-                      onSelect(city);
-                      onClose();
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
-                      active
-                        ? 'bg-[#1F4E3D] text-white border-[#1F4E3D]'
-                        : 'bg-white text-[#1E2421] border-[#1F4E3D]/20 hover:bg-[#F7F3EB]'
-                    }`}
-                  >
-                    {city.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </div>
     </div>
