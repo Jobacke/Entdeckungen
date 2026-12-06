@@ -11,6 +11,7 @@ import { VisitModal } from './components/VisitModal';
 import { WeatherModal } from './components/WeatherModal';
 import { findDestinations } from './services/destinations';
 import { getRevealRadiusKm } from './services/geo';
+import { downloadDestinationGpx } from './services/gpx';
 import {
   loadFogCircles,
   loadHomeLocation,
@@ -165,6 +166,37 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [checkForAppUpdate]);
+
+  // Handle macOS Safari GPX download handoff (?auto_gpx=1&...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('auto_gpx') !== '1') return;
+    const olat = Number(params.get('olat'));
+    const olon = Number(params.get('olon'));
+    const dlat = Number(params.get('dlat'));
+    const dlon = Number(params.get('dlon'));
+    if (!Number.isFinite(olat) || !Number.isFinite(olon) || !Number.isFinite(dlat) || !Number.isFinite(dlon)) {
+      return;
+    }
+    const modeParam = params.get('mode');
+    const mode: TransportMode =
+      modeParam === 'rad' || modeParam === 'fuss' || modeParam === 'mopped' ? modeParam : 'mopped';
+    const oname = params.get('oname') || 'Start';
+    const dname = params.get('dname') || 'Ausflugsziel';
+    const dcat = params.get('dcat') || 'Ausflug';
+
+    window.history.replaceState(null, '', window.location.pathname);
+    void downloadDestinationGpx(
+      { name: oname, lat: olat, lon: olon },
+      { name: dname, lat: dlat, lon: dlon, categoryLabel: dcat, description: dname },
+      mode,
+      true
+    ).then((res) => {
+      if (res.ok) {
+        showToast(`✓ GPX gespeichert (${res.filename})!`);
+      }
+    });
+  }, [showToast]);
 
   // Load live weather whenever home or time budget changes
   useEffect(() => {

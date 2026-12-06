@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Compass,
+  Copy,
   Download,
   ExternalLink,
   Loader2,
@@ -15,13 +17,14 @@ import {
   Sparkles,
   Umbrella,
   Wind,
+  X,
 } from 'lucide-react';
 import {
   buildAppleMapsUrl,
   buildGoogleMapsUrl,
   formatMinutes,
 } from '../services/geo';
-import { downloadDestinationGpx } from '../services/gpx';
+import { downloadDestinationGpx, type GpxDownloadResult } from '../services/gpx';
 import { fetchLiveWeather } from '../services/weather';
 import type { Destination, HomeLocation, TimeBudget, TransportMode, WeatherInfo } from '../types';
 import { WeatherIcon } from './WeatherIcon';
@@ -62,6 +65,8 @@ export function DestinationCard({
 }: DestinationCardProps) {
   const [destWeather, setDestWeather] = useState<WeatherInfo | null>(null);
   const [gpxLoading, setGpxLoading] = useState(false);
+  const [gpxModal, setGpxModal] = useState<GpxDownloadResult | null>(null);
+  const [gpxCopied, setGpxCopied] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -85,7 +90,11 @@ export function DestinationCard({
     if (gpxLoading) return;
     setGpxLoading(true);
     try {
-      await downloadDestinationGpx(home, destination, transport);
+      const res = await downloadDestinationGpx(home, destination, transport);
+      if (res.needsExportDialog) {
+        setGpxCopied(false);
+        setGpxModal(res);
+      }
     } finally {
       setGpxLoading(false);
     }
@@ -377,6 +386,79 @@ export function DestinationCard({
           )}
         </div>
       </div>
+
+      {/* macOS Standalone Web-App GPX Export Dialog */}
+      {gpxModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setGpxModal(null);
+          }}
+        >
+          <div className="bg-[#FFFDF9] w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#1F4E3D]/15 overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#1F4E3D]/10 flex items-center justify-between bg-[#F7F3EB]">
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#C86D3B]">
+                  GPX-Route bereit ({gpxModal.sizeKb} KB)
+                </div>
+                <h4 className="font-display text-base font-bold text-[#1E2421] truncate">
+                  {gpxModal.filename}
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGpxModal(null)}
+                className="w-8 h-8 rounded-full bg-white border border-[#1F4E3D]/15 flex items-center justify-center text-[#1E2421] hover:bg-[#EFE9DC] cursor-pointer shrink-0"
+                aria-label="Schließen"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3">
+              <p className="text-xs text-[#54635C] leading-relaxed">
+                macOS Web-Apps erlauben keinen direkten Dateidownload. Ein Klick lädt die GPX-Route direkt über Safari in deinen <strong>Downloads</strong>-Ordner:
+              </p>
+
+              <a
+                href={gpxModal.safariUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setGpxModal(null)}
+                className="w-full py-3.5 px-4 rounded-2xl bg-[#1F4E3D] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#163B2E] active:scale-[0.99] transition shadow-sm"
+              >
+                <Download className="w-4 h-4 text-[#F1C76A]" />
+                <span>In Safari herunterladen (~/Downloads)</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(gpxModal.gpxXml);
+                    setGpxCopied(true);
+                  } catch {
+                    // ignore clipboard errors
+                  }
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-[#F7F3EB] text-[#1E2421] border border-[#1F4E3D]/15 font-semibold text-xs flex items-center justify-center gap-2 hover:bg-[#EFE9DC] transition cursor-pointer"
+              >
+                {gpxCopied ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-600" />
+                    <span>GPX-Code in Zwischenablage kopiert</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-[#54635C]" />
+                    <span>GPX-Code in Zwischenablage kopieren</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </article>
   );
 }
