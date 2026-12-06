@@ -5,7 +5,9 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Download,
   ExternalLink,
+  Loader2,
   Map as MapIcon,
   Mountain,
   Navigation,
@@ -19,12 +21,14 @@ import {
   buildGoogleMapsUrl,
   formatMinutes,
 } from '../services/geo';
+import { downloadDestinationGpx } from '../services/gpx';
 import { fetchLiveWeather } from '../services/weather';
-import type { Destination, TimeBudget, TransportMode, WeatherInfo } from '../types';
+import type { Destination, HomeLocation, TimeBudget, TransportMode, WeatherInfo } from '../types';
 import { WeatherIcon } from './WeatherIcon';
 
 interface DestinationCardProps {
   destination: Destination;
+  home: HomeLocation;
   transport: TransportMode;
   budget: TimeBudget;
   alreadyVisited: boolean;
@@ -45,6 +49,7 @@ const TRANSPORT_LABEL: Record<TransportMode, string> = {
 
 export function DestinationCard({
   destination,
+  home,
   transport,
   budget,
   alreadyVisited,
@@ -56,6 +61,7 @@ export function DestinationCard({
   onMarkVisited,
 }: DestinationCardProps) {
   const [destWeather, setDestWeather] = useState<WeatherInfo | null>(null);
+  const [gpxLoading, setGpxLoading] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -73,6 +79,17 @@ export function DestinationCard({
 
   const appleUrl = buildAppleMapsUrl(destination.lat, destination.lon, destination.name, transport);
   const googleUrl = buildGoogleMapsUrl(destination.lat, destination.lon, transport);
+  const supportsGpx = transport === 'mopped' || transport === 'rad' || transport === 'fuss';
+
+  async function handleDownloadGpx() {
+    if (gpxLoading) return;
+    setGpxLoading(true);
+    try {
+      await downloadDestinationGpx(home, destination, transport);
+    } finally {
+      setGpxLoading(false);
+    }
+  }
 
   return (
     <article className="bg-[#FFFDF9] rounded-3xl border border-[#1F4E3D]/15 shadow-lg overflow-hidden">
@@ -279,20 +296,24 @@ export function DestinationCard({
           </div>
         </div>
 
-        {/* Direct Navigation CTA Buttons (Apple Maps & Google Maps) */}
+        {/* Direct Navigation CTA Buttons (Apple Maps, Google Maps & GPX Download) */}
         <div className="space-y-2.5">
           <div className="text-xs font-bold uppercase tracking-wider text-[#64746D]">
             Direkt-Start Navigation
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div
+            className={`grid grid-cols-1 ${
+              supportsGpx ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+            } gap-2.5`}
+          >
             <a
               href={appleUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="py-3.5 px-4 rounded-2xl bg-[#1E2421] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-black active:scale-[0.99] transition shadow-sm"
             >
-              <Navigation className="w-4 h-4 text-[#F1C76A]" />
-              <span>In Apple Karten starten</span>
+              <Navigation className="w-4 h-4 text-[#F1C76A] shrink-0" />
+              <span>{supportsGpx ? 'Apple Karten' : 'In Apple Karten starten'}</span>
             </a>
 
             <a
@@ -301,9 +322,26 @@ export function DestinationCard({
               rel="noopener noreferrer"
               className="py-3.5 px-4 rounded-2xl bg-[#1F4E3D] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#163B2E] active:scale-[0.99] transition shadow-sm"
             >
-              <Navigation className="w-4 h-4 text-[#F1C76A]" />
-              <span>In Google Maps starten</span>
+              <Navigation className="w-4 h-4 text-[#F1C76A] shrink-0" />
+              <span>{supportsGpx ? 'Google Maps' : 'In Google Maps starten'}</span>
             </a>
+
+            {supportsGpx && (
+              <button
+                type="button"
+                onClick={() => void handleDownloadGpx()}
+                disabled={gpxLoading}
+                className="py-3.5 px-4 rounded-2xl bg-[#F7F3EB] text-[#1F4E3D] border border-[#1F4E3D]/25 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#EFE9DC] active:scale-[0.99] transition shadow-xs disabled:opacity-60 cursor-pointer"
+                title="GPX-Route (inkl. Start, Ziel & Straßen-/Radweg-Track) für Calimoto, Kurviger, Komoot, Garmin & RideLink herunterladen"
+              >
+                {gpxLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#C86D3B] shrink-0" />
+                ) : (
+                  <Download className="w-4 h-4 text-[#C86D3B] shrink-0" />
+                )}
+                <span>{gpxLoading ? 'Erstelle GPX…' : 'GPX laden'}</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -410,6 +410,7 @@ export function PlannerView({
           >
             <DestinationCard
               destination={currentDest}
+              home={home}
               transport={transport}
               budget={budget}
               alreadyVisited={isVisited(currentDest)}

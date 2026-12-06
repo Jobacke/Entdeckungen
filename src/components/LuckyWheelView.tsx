@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { Dices, Loader2, RefreshCw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type {
   Destination,
+  HomeLocation,
   MoodType,
   TimeBudget,
   TransportMode,
@@ -14,6 +15,7 @@ import { DestinationCard } from './DestinationCard';
 
 interface LuckyWheelViewProps {
   destinations: Destination[];
+  home: HomeLocation;
   loading: boolean;
   transport: TransportMode;
   budget: TimeBudget;
@@ -60,6 +62,7 @@ function describeSlice(cx: number, cy: number, r: number, startDeg: number, endD
 
 export function LuckyWheelView({
   destinations,
+  home,
   loading,
   transport,
   budget,
@@ -349,6 +352,7 @@ export function LuckyWheelView({
           </div>
           <DestinationCard
             destination={winner}
+            home={home}
             transport={transport}
             budget={budget}
             alreadyVisited={isVisited(winner)}

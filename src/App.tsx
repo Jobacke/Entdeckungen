@@ -545,6 +545,7 @@ export default function App() {
         {activeTab === 'gluecksrad' && (
           <LuckyWheelView
             destinations={destinations}
+            home={home}
             loading={loadingDestinations}
             transport={transport}
             budget={budget}
