@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, Compass, MapPin } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Compass, Loader2, MapPin } from 'lucide-react';
 import type { HomeLocation, WeatherInfo } from '../types';
 import { APP_NAME, APP_VERSION } from '../version';
 import { WeatherIcon } from './WeatherIcon';
@@ -7,6 +7,9 @@ interface HeaderProps {
   home: HomeLocation;
   weather: WeatherInfo | null;
   weatherLoading: boolean;
+  checkingUpdate: boolean;
+  availableVersion: string | null;
+  onCheckUpdate: () => void;
   onOpenLocation: () => void;
 }
 
@@ -15,7 +18,15 @@ function formatCompactLocation(name: string): string {
   return name.replace(/^\d{5}\s+/, '').trim() || name;
 }
 
-export function Header({ home, weather, weatherLoading, onOpenLocation }: HeaderProps) {
+export function Header({
+  home,
+  weather,
+  weatherLoading,
+  checkingUpdate,
+  availableVersion,
+  onCheckUpdate,
+  onOpenLocation,
+}: HeaderProps) {
   const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
   const isInFreizeitBoard =
     typeof window !== 'undefined' &&
@@ -30,7 +41,7 @@ export function Header({ home, weather, weatherLoading, onOpenLocation }: Header
       }`}
     >
       <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
-        {/* Brand & Visible Version */}
+        {/* Brand & Clickable Version Badge */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           {isInFreizeitBoard && (
             <a
@@ -55,12 +66,29 @@ export function Header({ home, weather, weatherLoading, onOpenLocation }: Header
               <h1 className="font-display text-base sm:text-xl font-bold tracking-tight leading-none whitespace-nowrap">
                 {APP_NAME}
               </h1>
-              <span
-                className="text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-[#D49A3A]/25 text-[#F6D78B] border border-[#D49A3A]/40 shrink-0"
-                title={`Aktuelle App-Version v${APP_VERSION}`}
+              <button
+                type="button"
+                onClick={onCheckUpdate}
+                disabled={checkingUpdate}
+                className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border shrink-0 transition cursor-pointer active:scale-95 ${
+                  availableVersion
+                    ? 'bg-[#F1C76A] text-[#1E2421] border-[#F1C76A] shadow-xs'
+                    : 'bg-[#D49A3A]/25 text-[#F6D78B] border-[#D49A3A]/40 hover:bg-[#D49A3A]/40'
+                }`}
+                title={
+                  availableVersion
+                    ? `Update auf v${availableVersion} verfügbar – tippen zum Laden`
+                    : `Installierte Version v${APP_VERSION} (Tippen zum Prüfen auf Updates)`
+                }
+                aria-label="Auf neue App-Version prüfen"
               >
-                v{APP_VERSION}
-              </span>
+                {checkingUpdate ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : availableVersion ? (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#1F4E3D] animate-pulse" />
+                ) : null}
+                <span>{availableVersion ? `Update v${availableVersion}` : `v${APP_VERSION}`}</span>
+              </button>
             </div>
             <p className="hidden sm:block text-xs text-[#D8E5DF] truncate mt-0.5">
               Spontan-Ausflug &amp; Entdecker-Karte

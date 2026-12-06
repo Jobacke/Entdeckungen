@@ -82,6 +82,8 @@ export default function App() {
     weather: WeatherInfo | null;
   }>({ open: false, dest: null, weather: null });
   const [toast, setToast] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
+  const [availableVersion, setAvailableVersion] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -89,6 +91,78 @@ export default function App() {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3600);
   }, []);
+
+  const applyAppUpdate = useCallback(async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys.filter((k) => k.startsWith('entdecker-karte-')).map((k) => caches.delete(k))
+        );
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(
+          regs.map(async (reg) => {
+            if (reg.waiting) reg.waiting.postMessage('skipWaiting');
+            await reg.update().catch(() => {});
+          })
+        );
+      }
+    } catch {
+      // ignore cache errors and reload anyway
+    }
+    window.location.reload();
+  }, []);
+
+  const checkForAppUpdate = useCallback(
+    async (manual = false) => {
+      if (manual && availableVersion) {
+        showToast(`Lade Version v${availableVersion}…`);
+        await applyAppUpdate();
+        return;
+      }
+      if (manual) setCheckingUpdate(true);
+      try {
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('version check failed');
+        const data = (await res.json()) as { version?: string };
+        const remoteVer = typeof data.version === 'string' ? data.version.trim() : '';
+        if (remoteVer && remoteVer !== APP_VERSION) {
+          setAvailableVersion(remoteVer);
+          if (manual) {
+            showToast(`Neue Version v${remoteVer} gefunden – wird geladen…`);
+            window.setTimeout(() => {
+              void applyAppUpdate();
+            }, 600);
+          }
+        } else {
+          setAvailableVersion(null);
+          if (manual) {
+            showToast(`✓ Wohin heute? v${APP_VERSION} ist aktuell!`);
+          }
+        }
+      } catch {
+        if (manual) {
+          showToast(`Installiert: v${APP_VERSION} (Update-Check offline nicht möglich)`);
+        }
+      } finally {
+        if (manual) setCheckingUpdate(false);
+      }
+    },
+    [availableVersion, applyAppUpdate, showToast]
+  );
+
+  useEffect(() => {
+    void checkForAppUpdate(false);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void checkForAppUpdate(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [checkForAppUpdate]);
 
   // Load live weather whenever home or time budget changes
   useEffect(() => {
@@ -385,8 +459,21 @@ export default function App() {
         home={home}
         weather={weather}
         weatherLoading={weatherLoading}
+        checkingUpdate={checkingUpdate}
+        availableVersion={availableVersion}
+        onCheckUpdate={() => void checkForAppUpdate(true)}
         onOpenLocation={() => setLocationModalOpen(true)}
       />
+
+      {availableVersion && (
+        <button
+          type="button"
+          onClick={() => void applyAppUpdate()}
+          className="w-full bg-[#F1C76A] hover:bg-[#E7B952] text-[#1E2421] text-xs sm:text-sm font-semibold py-2 px-4 text-center transition cursor-pointer shadow-xs"
+        >
+          🔄 Neue Version <strong>v{availableVersion}</strong> verfügbar – <u>hier tippen zum sofortigen Laden</u>
+        </button>
+      )}
 
       {/* Desktop Top Navigation */}
       <nav className="hidden sm:block bg-[#FFFDF9]/90 backdrop-blur-sm border-b border-[#1F4E3D]/12 sticky top-[64px] z-20">

@@ -10,11 +10,13 @@ import {
   Landmark,
   Loader2,
   Mountain,
-  RefreshCw,
+  PanelRightClose,
+  PanelRightOpen,
   Sparkles,
   Sunset,
   Umbrella,
   Wind,
+  X,
 } from 'lucide-react';
 import { formatHoursDe, formatMinutes, getRadiusRange } from '../services/geo';
 import { getWeatherAdvice } from '../services/weather';
@@ -342,111 +344,162 @@ export function PlannerView({
         </div>
       ) : currentDest ? (
         <div ref={activeCardRef} className="space-y-3 scroll-mt-24">
-          {/* Compact Sort Control Bar */}
+          {/* Compact Sort & Side-List Control Bar */}
           {sortedDestinations.length > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <span className="text-xs font-semibold text-[#54635C] inline-flex items-center gap-1.5">
                 <ArrowUpDown className="w-3.5 h-3.5 text-[#1F4E3D]" />
-                <span>{sortedDestinations.length} passende Ziele · Sortierung:</span>
+                <span>{sortedDestinations.length} passende Ziele</span>
               </span>
-              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#FFFDF9] border border-[#1F4E3D]/15 shadow-xs">
-                {(
-                  [
-                    { id: 'best', label: '✨ Beste Tipps' },
-                    { id: 'distance', label: '📏 Entfernung' },
-                    { id: 'fog', label: '🌫️ Noch im Nebel' },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      setSortOrder(opt.id);
-                      onSelectIndex(0);
-                    }}
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                      sortOrder === opt.id
-                        ? 'bg-[#1F4E3D] text-white shadow-xs'
-                        : 'text-[#4A5A53] hover:bg-[#F7F3EB]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#FFFDF9] border border-[#1F4E3D]/15 shadow-xs">
+                  {(
+                    [
+                      { id: 'best', label: '✨ Beste Tipps' },
+                      { id: 'distance', label: '📏 Entfernung' },
+                      { id: 'fog', label: '🌫️ Noch im Nebel' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setSortOrder(opt.id);
+                        onSelectIndex(0);
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                        sortOrder === opt.id
+                          ? 'bg-[#1F4E3D] text-white shadow-xs'
+                          : 'text-[#4A5A53] hover:bg-[#F7F3EB]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAlternatives((s) => !s)}
+                  aria-expanded={showAlternatives}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer shadow-xs ${
+                    showAlternatives
+                      ? 'bg-[#1F4E3D] text-white border-[#1F4E3D]'
+                      : 'bg-[#FFFDF9] text-[#1F4E3D] border-[#1F4E3D]/20 hover:bg-[#F7F3EB]'
+                  }`}
+                  title={showAlternatives ? 'Zielliste einklappen' : 'Alle gefilterten Ziele seitlich aufklappen'}
+                >
+                  {showAlternatives ? (
+                    <PanelRightClose className="w-3.5 h-3.5 text-[#F1C76A]" />
+                  ) : (
+                    <PanelRightOpen className="w-3.5 h-3.5 text-[#C86D3B]" />
+                  )}
+                  <span>Liste ({sortedDestinations.length})</span>
+                </button>
               </div>
             </div>
           )}
 
-          <DestinationCard
-            destination={currentDest}
-            transport={transport}
-            budget={budget}
-            alreadyVisited={isVisited(currentDest)}
-            index={safeIndex}
-            total={sortedDestinations.length}
-            onPrev={() =>
-              onSelectIndex((safeIndex - 1 + sortedDestinations.length) % sortedDestinations.length)
+          {/* Destination Card + Optional Collapsible Side List */}
+          <div
+            className={
+              showAlternatives && sortedDestinations.length > 1
+                ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-4 items-start'
+                : ''
             }
-            onNext={() => onSelectIndex((safeIndex + 1) % sortedDestinations.length)}
-            onShowOnMap={onShowOnMap}
-            onMarkVisited={onMarkVisited}
-          />
+          >
+            <DestinationCard
+              destination={currentDest}
+              transport={transport}
+              budget={budget}
+              alreadyVisited={isVisited(currentDest)}
+              index={safeIndex}
+              total={sortedDestinations.length}
+              onPrev={() =>
+                onSelectIndex((safeIndex - 1 + sortedDestinations.length) % sortedDestinations.length)
+              }
+              onNext={() => onSelectIndex((safeIndex + 1) % sortedDestinations.length)}
+              onShowOnMap={onShowOnMap}
+              onMarkVisited={onMarkVisited}
+            />
 
-          {/* Quick Alternative Picks */}
-          {sortedDestinations.length > 1 && (
-            <div className="bg-[#FFFDF9] rounded-2xl border border-[#1F4E3D]/12 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowAlternatives((s) => !s)}
-                className="w-full px-4 py-3 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#1F4E3D] hover:bg-[#F7F3EB] transition cursor-pointer"
+            {showAlternatives && sortedDestinations.length > 1 && (
+              <aside
+                aria-label="Alle gefilterten Ziele"
+                className="bg-[#FFFDF9] rounded-3xl border border-[#1F4E3D]/15 shadow-sm overflow-hidden lg:sticky lg:top-[132px]"
               >
-                <span>
-                  Alle {sortedDestinations.length} gefundenen Ziele in der Liste anzeigen
-                </span>
-                <RefreshCw className={`w-4 h-4 transition-transform ${showAlternatives ? 'rotate-180' : ''}`} />
-              </button>
+                <div className="px-4 py-3 border-b border-[#1F4E3D]/10 flex items-center justify-between gap-2 bg-[#FAF7F2]/80">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#1E2421]">
+                      Alle {sortedDestinations.length} Ziele
+                    </div>
+                    <div className="text-[11px] text-[#64746D]">
+                      Tippen zum direkten Wechseln
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAlternatives(false)}
+                    className="w-7 h-7 rounded-full hover:bg-[#1F4E3D]/10 text-[#54635C] flex items-center justify-center transition cursor-pointer"
+                    title="Liste schließen"
+                    aria-label="Liste schließen"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
 
-              {showAlternatives && (
-                <div className="divide-y divide-[#1F4E3D]/10 border-t border-[#1F4E3D]/10 max-h-[420px] overflow-y-auto">
-                  {sortedDestinations.map((d, idx) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectIndex(idx);
-                        activeCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                      className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition cursor-pointer ${
-                        idx === safeIndex ? 'bg-[#F1E9DA]' : 'hover:bg-[#FAF7F2]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-xs font-bold text-[#64746D] w-7 shrink-0">
+                <div className="divide-y divide-[#1F4E3D]/8 max-h-[380px] lg:max-h-[540px] overflow-y-auto">
+                  {sortedDestinations.map((d, idx) => {
+                    const active = idx === safeIndex;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectIndex(idx);
+                          if (window.innerWidth < 1024) {
+                            activeCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }
+                        }}
+                        className={`w-full px-3.5 py-2.5 text-left flex items-start gap-2.5 transition cursor-pointer border-l-[3px] ${
+                          active
+                            ? 'bg-[#1F4E3D]/8 border-l-[#1F4E3D]'
+                            : 'border-l-transparent hover:bg-[#FAF7F2]'
+                        }`}
+                      >
+                        <span
+                          className={`text-[11px] font-bold tabular-nums w-6 pt-0.5 shrink-0 ${
+                            active ? 'text-[#1F4E3D]' : 'text-[#819089]'
+                          }`}
+                        >
                           #{idx + 1}
                         </span>
-                        <div className="min-w-0">
-                          <div className="font-semibold text-sm text-[#1E2421] truncate flex items-center gap-1.5">
-                            <span>{d.name}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`text-xs sm:text-[13px] truncate ${
+                                active ? 'font-bold text-[#1F4E3D]' : 'font-semibold text-[#1E2421]'
+                              }`}
+                            >
+                              {d.name}
+                            </span>
                             {d.isInFog && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#D49A3A]/25 text-[#8A5A12] font-bold shrink-0">
+                              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#D49A3A]/20 text-[#8A5A12] font-bold shrink-0">
                                 Nebel
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-[#64746D]">
-                            {d.categoryLabel} · {d.distanceKm.toFixed(1).replace('.', ',')} km {d.compassDir}
+                          <div className="text-[11px] text-[#64746D] truncate mt-0.5">
+                            {d.distanceKm.toFixed(1).replace('.', ',')} km · {formatMinutes(d.estimatedMinutes * 2)} hin &amp; zurück
                           </div>
                         </div>
-                      </div>
-                      <span className="text-xs font-bold text-[#1F4E3D] shrink-0">
-                        {idx === safeIndex ? 'Aktiv' : 'Ansehen'}
-                      </span>
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-          )}
+              </aside>
+            )}
+          </div>
         </div>
       ) : (
         <div className="bg-[#FFFDF9] rounded-3xl p-8 border border-[#1F4E3D]/15 text-center space-y-3">
