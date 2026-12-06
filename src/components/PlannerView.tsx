@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpDown,
   Bike,
   Coffee,
   Compass,
@@ -347,56 +346,50 @@ export function PlannerView({
           {/* Compact Sort & Side-List Control Bar */}
           {sortedDestinations.length > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <span className="text-xs font-semibold text-[#54635C] inline-flex items-center gap-1.5">
-                <ArrowUpDown className="w-3.5 h-3.5 text-[#1F4E3D]" />
-                <span>{sortedDestinations.length} passende Ziele</span>
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#FFFDF9] border border-[#1F4E3D]/15 shadow-xs">
-                  {(
-                    [
-                      { id: 'best', label: '✨ Beste Tipps' },
-                      { id: 'distance', label: '📏 Entfernung' },
-                      { id: 'fog', label: '🌫️ Noch im Nebel' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setSortOrder(opt.id);
-                        onSelectIndex(0);
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
-                        sortOrder === opt.id
-                          ? 'bg-[#1F4E3D] text-white shadow-xs'
-                          : 'text-[#4A5A53] hover:bg-[#F7F3EB]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowAlternatives((s) => !s)}
-                  aria-expanded={showAlternatives}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer shadow-xs ${
-                    showAlternatives
-                      ? 'bg-[#1F4E3D] text-white border-[#1F4E3D]'
-                      : 'bg-[#FFFDF9] text-[#1F4E3D] border-[#1F4E3D]/20 hover:bg-[#F7F3EB]'
-                  }`}
-                  title={showAlternatives ? 'Zielliste einklappen' : 'Alle gefilterten Ziele seitlich aufklappen'}
-                >
-                  {showAlternatives ? (
-                    <PanelRightClose className="w-3.5 h-3.5 text-[#F1C76A]" />
-                  ) : (
-                    <PanelRightOpen className="w-3.5 h-3.5 text-[#C86D3B]" />
-                  )}
-                  <span>Liste ({sortedDestinations.length})</span>
-                </button>
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#FFFDF9] border border-[#1F4E3D]/15 shadow-xs">
+                {(
+                  [
+                    { id: 'best', label: '✨ Beste Tipps' },
+                    { id: 'distance', label: '📏 Entfernung' },
+                    { id: 'fog', label: '🌫️ Noch im Nebel' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSortOrder(opt.id);
+                      onSelectIndex(0);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      sortOrder === opt.id
+                        ? 'bg-[#1F4E3D] text-white shadow-xs'
+                        : 'text-[#4A5A53] hover:bg-[#F7F3EB]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
+
+              <button
+                type="button"
+                onClick={() => setShowAlternatives((s) => !s)}
+                aria-expanded={showAlternatives}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer shadow-xs ${
+                  showAlternatives
+                    ? 'bg-[#1F4E3D] text-white border-[#1F4E3D]'
+                    : 'bg-[#FFFDF9] text-[#1F4E3D] border-[#1F4E3D]/20 hover:bg-[#F7F3EB]'
+                }`}
+                title={showAlternatives ? 'Zielliste einklappen' : 'Alle gefilterten Ziele seitlich aufklappen'}
+              >
+                {showAlternatives ? (
+                  <PanelRightClose className="w-3.5 h-3.5 text-[#F1C76A]" />
+                ) : (
+                  <PanelRightOpen className="w-3.5 h-3.5 text-[#C86D3B]" />
+                )}
+                <span>Liste ({sortedDestinations.length} passende Ziele)</span>
+              </button>
             </div>
           )}
 
