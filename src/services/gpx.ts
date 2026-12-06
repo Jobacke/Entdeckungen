@@ -195,9 +195,14 @@ export async function downloadDestinationGpx(
     }
   }
 
-  // 3. macOS Standalone Web-App (WKWebView blocks blob: downloads!) -> show clean Safari handoff dialog
+  // 3. macOS Standalone Web-App (WKWebView does not always report display-mode:standalone and blocks blob: downloads!)
+  //    Match Kurvenchronik's proven check: on macOS without showSaveFilePicker, show clean Safari handoff dialog!
   const isMacDesktop = /Macintosh/i.test(ua) && !isIOS;
-  if (!forceDirectDownload && isMacDesktop && isStandalone) {
+  if (
+    !forceDirectDownload &&
+    isMacDesktop &&
+    (isStandalone || typeof winPicker.showSaveFilePicker !== 'function')
+  ) {
     return {
       ok: false,
       needsExportDialog: true,
