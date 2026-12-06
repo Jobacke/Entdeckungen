@@ -1,4 +1,4 @@
-import { Compass, MapPin, ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Compass, MapPin } from 'lucide-react';
 import type { HomeLocation, WeatherInfo } from '../types';
 import { APP_NAME, APP_VERSION } from '../version';
 import { WeatherIcon } from './WeatherIcon';
@@ -17,6 +17,10 @@ function formatCompactLocation(name: string): string {
 
 export function Header({ home, weather, weatherLoading, onOpenLocation }: HeaderProps) {
   const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
+  const isInFreizeitBoard =
+    typeof window !== 'undefined' &&
+    !isEmbedded &&
+    window.location.pathname.includes('/entdecker');
   const compactHome = formatCompactLocation(home.name);
 
   return (
@@ -28,7 +32,22 @@ export function Header({ home, weather, weatherLoading, onOpenLocation }: Header
       <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand & Visible Version */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#FAF7F2]/12 border border-[#D49A3A]/50 flex items-center justify-center shrink-0">
+          {isInFreizeitBoard && (
+            <a
+              href="../index.html"
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full bg-[#FAF7F2]/12 hover:bg-[#FAF7F2]/20 active:scale-[0.97] border border-white/15 text-xs font-semibold text-[#FAF7F2] transition shrink-0"
+              title="Zurück zum Freizeit-Board"
+              aria-label="Zurück zum Freizeit-Board"
+            >
+              <ChevronLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Freizeit</span>
+            </a>
+          )}
+          <div
+            className={`${
+              isInFreizeitBoard ? 'hidden sm:flex' : 'flex'
+            } w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#FAF7F2]/12 border border-[#D49A3A]/50 items-center justify-center shrink-0`}
+          >
             <Compass className="w-4 h-4 sm:w-6 sm:h-6 text-[#F1C76A]" />
           </div>
           <div className="min-w-0">
