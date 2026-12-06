@@ -16,7 +16,7 @@ import {
   Umbrella,
   Wind,
 } from 'lucide-react';
-import { getRadiusRange } from '../services/geo';
+import { formatHoursDe, formatMinutes, getRadiusRange } from '../services/geo';
 import { getWeatherAdvice } from '../services/weather';
 import type {
   Destination,
@@ -64,12 +64,6 @@ const TRANSPORT_OPTIONS: Array<{
   { id: 'rad', label: 'Fahrrad', sub: 'Rad & E-Bike', emoji: '🚲', icon: Bike },
   { id: 'fuss', label: 'Zu Fuß', sub: 'Spazieren & Wandern', emoji: '🥾', icon: Footprints },
   { id: 'auto_bahn', label: 'Auto / Bahn', sub: 'Entspannt ans Ziel', emoji: '🚗', icon: Car },
-];
-
-const BUDGET_OPTIONS: Array<{ id: TimeBudget; label: string; sub: string }> = [
-  { id: '1h', label: '1 Stunde', sub: 'Kurz raus' },
-  { id: 'halbtag', label: 'Halbtag', sub: '2–4 Std.' },
-  { id: 'ganztag', label: 'Ganztag', sub: 'Tagesausflug' },
 ];
 
 const MOOD_OPTIONS: Array<{
@@ -240,39 +234,33 @@ export function PlannerView({
             </div>
           </div>
 
-          {/* Time Budget Segmented Control + Radius Hint */}
-          <div className="flex items-center justify-between lg:justify-end gap-2">
-            <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-              <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-[#6D7B74] w-16 lg:w-auto shrink-0">
-                Zeit
-              </span>
-              <div className="grid grid-cols-3 sm:inline-flex gap-1 p-1 rounded-xl bg-[#F4F0E8] border border-[#1F4E3D]/8 w-full sm:w-auto">
-                {BUDGET_OPTIONS.map((opt) => {
-                  const active = budget === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => onChangeBudget(opt.id)}
-                      title={opt.sub}
-                      className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-[#C86D3B] text-white shadow-xs'
-                          : 'text-[#4A5A53] hover:text-[#1E2421] hover:bg-white/60'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <span
-              className="hidden xl:inline-flex text-[11px] font-medium text-[#6D7B74] px-2 py-1 rounded-lg bg-[#FAF7F2] border border-[#1F4E3D]/8 whitespace-nowrap"
-              title="Maximale Luftlinie für Hin- und Rückweg im Zeitlimit"
-            >
-              ≤ {radius.hardMaxKm.toString().replace('.', ',')} km
+          {/* Kurvenchronik-Style Time Budget Slider */}
+          <div className="flex items-center gap-2.5 flex-1 lg:max-w-[360px]">
+            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-wider text-[#6D7B74] w-16 lg:w-auto shrink-0">
+              Zeit
             </span>
+            <div className="flex items-center gap-2.5 flex-1 px-3 py-1.5 rounded-xl bg-[#F4F0E8] border border-[#1F4E3D]/8">
+              <span className="text-xs font-bold text-[#C86D3B] tabular-nums whitespace-nowrap min-w-[50px]">
+                {formatHoursDe(budget)}
+              </span>
+              <input
+                type="range"
+                min={0.5}
+                max={8}
+                step={0.5}
+                value={budget}
+                onChange={(e) => onChangeBudget(parseFloat(e.target.value))}
+                aria-label="Ausflugszeit hin und zurück in Stunden"
+                title={`Hin & zurück: ${formatMinutes(radius.minRoundTripMin)} bis ${formatMinutes(radius.maxRoundTripMin)}`}
+                className="flex-1 h-1.5 accent-[#C86D3B] cursor-pointer"
+              />
+              <span
+                className="text-[11px] font-medium text-[#5A6A63] tabular-nums whitespace-nowrap"
+                title={`Strikter Entfernungs-Korridor (Luftlinie einfach) für Hin & zurück ${formatMinutes(radius.minRoundTripMin)} – ${formatMinutes(radius.maxRoundTripMin)}`}
+              >
+                {radius.hardMinKm.toFixed(1).replace('.', ',')}–{radius.hardMaxKm.toFixed(1).replace('.', ',')} km
+              </span>
+            </div>
           </div>
         </div>
 
@@ -464,10 +452,10 @@ export function PlannerView({
         <div className="bg-[#FFFDF9] rounded-3xl p-8 border border-[#1F4E3D]/15 text-center space-y-3">
           <div className="text-3xl">🧭</div>
           <p className="font-display text-lg font-bold text-[#1E2421]">
-            Keine passenden Ziele innerhalb von {radius.hardMaxKm.toString().replace('.', ',')} km gefunden
+            Keine passenden Ziele im Korridor {radius.hardMinKm.toFixed(1).replace('.', ',')}–{radius.hardMaxKm.toFixed(1).replace('.', ',')} km gefunden
           </p>
           <p className="text-sm text-[#54635C] max-w-md mx-auto">
-            Für dein gewähltes Zeitbudget und Verkehrsmittel schlagen wir bewusst keine zu weit entfernten Orte vor. Wähle eine andere Laune, etwas mehr Zeitbudget (z. B. Halbtag) oder das Fahrrad.
+            Für {formatHoursDe(budget)} (Hin &amp; zurück {formatMinutes(radius.minRoundTripMin)} – {formatMinutes(radius.maxRoundTripMin)}) zeigen wir strikt nur passende Ziele an – nichts deutlich Kürzeres oder Längeres. Schiebe den Zeitregler etwas weiter oder wechsle Laune / Verkehrsmittel.
           </p>
         </div>
       )}

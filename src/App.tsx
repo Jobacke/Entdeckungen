@@ -62,7 +62,7 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundEnabled());
 
   const [transport, setTransport] = useState<TransportMode>('mopped');
-  const [budget, setBudget] = useState<TimeBudget>('halbtag');
+  const [budget, setBudget] = useState<TimeBudget>(2.5);
   const [mood, setMood] = useState<MoodType>('aussicht');
   const [preferDry, setPreferDry] = useState<boolean>(false);
 
@@ -145,7 +145,10 @@ export default function App() {
   );
 
   useEffect(() => {
-    runDestinationSearch();
+    const timer = window.setTimeout(() => {
+      runDestinationSearch();
+    }, 220);
+    return () => window.clearTimeout(timer);
     // Intentionally omit fogCircles from auto-re-fetch loop so scratching doesn't spam API
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [home.lat, home.lon, transport, budget, mood, preferDry]);

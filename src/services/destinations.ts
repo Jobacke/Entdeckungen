@@ -429,18 +429,31 @@ export async function findDestinations(params: {
   forceRefresh?: boolean;
 }): Promise<Destination[]> {
   const { origin, transport, budget, mood, fogCircles, preferDry = false, forceRefresh = false } = params;
-  const { minKm, maxKm, hardMinKm, hardMaxKm } = getRadiusRange(transport, budget);
-  const cacheKey = `${origin.lat.toFixed(3)}_${origin.lon.toFixed(3)}_${transport}_${budget}_${mood}`;
+  const {
+    minKm,
+    maxKm,
+    hardMinKm,
+    hardMaxKm,
+    targetRoundTripMin,
+    minRoundTripMin,
+    maxRoundTripMin,
+  } = getRadiusRange(transport, budget);
+  const cacheKey = `${origin.lat.toFixed(3)}_${origin.lon.toFixed(3)}_${transport}_${budget.toFixed(1)}_${mood}`;
 
   const cached = poolCache.get(cacheKey);
   if (!forceRefresh && cached && Date.now() - cached.timestamp < 15 * 60 * 1000) {
+    const strictCached = cached.items.filter((d) => {
+      const rt = d.estimatedMinutes * 2;
+      return rt >= minRoundTripMin && rt <= maxRoundTripMin;
+    });
     return rankDestinations(
-      cached.items.filter((d) => d.distanceKm >= hardMinKm && d.distanceKm <= hardMaxKm),
+      strictCached,
       fogCircles,
       mood,
       preferDry,
       minKm,
-      maxKm
+      maxKm,
+      targetRoundTripMin
     );
   }
 
@@ -493,7 +506,7 @@ export async function findDestinations(params: {
     }
   }
 
-  // 5. Deduplicate & apply IRONCLAD distance gate [hardMinKm, hardMaxKm]
+  // 5. Deduplicate & apply IRONCLAD round-trip time gate [minRoundTripMin, maxRoundTripMin]
   const seenNames = new Set<string>();
   const enriched: Destination[] = [];
 
@@ -502,8 +515,10 @@ export async function findDestinations(params: {
     if (seenNames.has(norm)) continue;
     const dist = haversineKm(origin, raw);
 
-    // STRICT HARD CAP: Never suggest anything unreachable in the chosen transport + time budget!
-    if (dist < hardMinKm || dist > hardMaxKm) continue;
+    // STRICT HARD CAP: Enforce exact round-trip travel time window (e.g. 2.5h -> 1h 38m .. 2h 48m)
+    const oneWayMin = estimateTravelMinutes(dist, transport);
+    const roundTripMin = oneWayMin * 2;
+    if (roundTripMin < minRoundTripMin || roundTripMin > maxRoundTripMin) continue;
 
     // For short walking/cycling radii, skip bare municipality/village articles ("Neubiberg ist eine Gemeinde...")
     if (
@@ -521,7 +536,7 @@ export async function findDestinations(params: {
       distanceKm: Math.round(dist * 10) / 10,
       bearingDeg: Math.round(brng),
       compassDir: compassDirectionDe(brng),
-      estimatedMinutes: estimateTravelMinutes(dist, transport),
+      estimatedMinutes: oneWayMin,
       isInFog: isPointInFog(raw, fogCircles),
     });
   }
@@ -529,7 +544,7 @@ export async function findDestinations(params: {
   if (enriched.length > 0) {
     poolCache.set(cacheKey, { timestamp: Date.now(), items: enriched });
   }
-  return rankDestinations(enriched, fogCircles, mood, preferDry, minKm, maxKm);
+  return rankDestinations(enriched, fogCircles, mood, preferDry, minKm, maxKm, targetRoundTripMin);
 }
 
 function rankDestinations(
@@ -538,18 +553,44 @@ function rankDestinations(
   mood: MoodType,
   preferDry: boolean,
   idealMinKm: number,
-  idealMaxKm: number
+  idealMaxKm: number,
+  targetRoundTripMin: number
 ): Destination[] {
-  const scored = items.map((item) => {
-    const inFog = isPointInFog(item, fogCircles);
-    let score = Math.random() * 2.2;
+  const withFog = items.map((item) => ({
+    ...item,
+    isInFog: isPointInFog(item, fogCircles),
+  }));
+
+  // Enforce strict mood filter whenever matching destinations exist in the time window
+  let pool = withFog;
+  if (mood === 'unbekannt') {
+    const fogOnly = withFog.filter((d) => d.isInFog);
+    if (fogOnly.length > 0) pool = fogOnly;
+  } else {
+    const exactMood = withFog.filter((d) => d.category === mood);
+    if (exactMood.length > 0) pool = exactMood;
+  }
+
+  // If "Trocken bevorzugen" is active and indoor-friendly options exist, filter to them
+  if (preferDry) {
+    const dryPool = pool.filter((d) => d.isIndoorFriendly);
+    if (dryPool.length > 0) pool = dryPool;
+  }
+
+  const scored = pool.map((item) => {
+    const inFog = Boolean(item.isInFog);
+    let score = Math.random() * 2.0;
+
+    // Prefer destinations closest to the exact target round-trip duration
+    const rtDiffRatio = Math.abs(item.estimatedMinutes * 2 - targetRoundTripMin) / Math.max(30, targetRoundTripMin);
+    score += Math.max(0, 4.5 - rtDiffRatio * 10);
 
     // Prefer destinations inside the sweet spot [idealMinKm, idealMaxKm]
     if (item.distanceKm >= idealMinKm && item.distanceKm <= idealMaxKm) {
-      score += 3.5;
+      score += 2.5;
     }
 
-    // Mood match (strong weight so Aussicht always shows parks/nature/viewpoints first!)
+    // Mood match
     if (mood === 'unbekannt') {
       if (inFog) score += 10;
       else score -= 3;
@@ -573,7 +614,7 @@ function rankDestinations(
       else score -= 2;
     }
 
-    return { dest: { ...item, isInFog: inFog }, score };
+    return { dest: item, score };
   });
 
   scored.sort((a, b) => b.score - a.score);

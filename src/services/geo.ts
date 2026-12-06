@@ -59,60 +59,87 @@ export function compassDirectionDe(deg: number): string {
   return dirs[idx];
 }
 
+export const TRANSPORT_ROAD_FACTOR: Record<TransportMode, number> = {
+  mopped: 1.32,
+  rad: 1.25,
+  fuss: 1.25,
+  auto_bahn: 1.28,
+};
+
+export const TRANSPORT_AVG_SPEED_KMH: Record<TransportMode, number> = {
+  mopped: 58,
+  rad: 17,
+  fuss: 4.5,
+  auto_bahn: 62,
+};
+
+/** Format hours in German style, e.g. 0.5 -> "0,5 Std.", 2 -> "2 Std.", 2.5 -> "2,5 Std." */
+export function formatHoursDe(hours: number): string {
+  const rounded = Math.round(hours * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toString().replace('.', ',')} Std.`;
+}
+
 /**
- * Strictly realistic one-way crow-flies radius range for a ROUND-TRIP (Hin- & Rückweg + kleine Pause)
- * given transport mode and total time budget.
- * hardMaxKm is an ironclad upper bound that will NEVER be exceeded.
+ * Ironclad round-trip travel time window (Hin- & Rückweg) for a chosen budget in hours.
+ * Example: 2.5h (150 min) -> strictly [98 min (1h 38m), 168 min (2h 48m)].
+ * Never returns 25-min strolls or 4-hour hikes for a 2.5h target!
+ */
+export function getTimeBoundsMinutes(budgetHours: TimeBudget): {
+  targetRoundTripMin: number;
+  minRoundTripMin: number;
+  maxRoundTripMin: number;
+} {
+  const clampedHours = Math.max(0.5, Math.min(8, budgetHours));
+  const targetRoundTripMin = Math.round(clampedHours * 60);
+  const minRatio = clampedHours <= 0.5 ? 0.55 : 0.65;
+  const maxRatio = clampedHours <= 0.5 ? 1.15 : 1.12;
+  const minRoundTripMin = Math.max(12, Math.round(targetRoundTripMin * minRatio));
+  const maxRoundTripMin = Math.round(targetRoundTripMin * maxRatio);
+  return { targetRoundTripMin, minRoundTripMin, maxRoundTripMin };
+}
+
+/**
+ * Strictly realistic one-way crow-flies radius range for a ROUND-TRIP (Hin- & Rückweg)
+ * derived directly from the exact same speed & roadFactor used by estimateTravelMinutes().
  */
 export function getRadiusRange(
   transport: TransportMode,
   budget: TimeBudget
-): { minKm: number; maxKm: number; hardMinKm: number; hardMaxKm: number } {
-  const table: Record<
-    TransportMode,
-    Record<TimeBudget, { minKm: number; maxKm: number; hardMinKm: number; hardMaxKm: number }>
-  > = {
-    mopped: {
-      '1h': { minKm: 6, maxKm: 22, hardMinKm: 3, hardMaxKm: 26 },
-      halbtag: { minKm: 20, maxKm: 68, hardMinKm: 12, hardMaxKm: 80 },
-      ganztag: { minKm: 50, maxKm: 145, hardMinKm: 30, hardMaxKm: 170 },
-    },
-    rad: {
-      '1h': { minKm: 1.5, maxKm: 6.5, hardMinKm: 0.8, hardMaxKm: 8.0 },
-      halbtag: { minKm: 6, maxKm: 22, hardMinKm: 3.5, hardMaxKm: 26 },
-      ganztag: { minKm: 18, maxKm: 48, hardMinKm: 12, hardMaxKm: 56 },
-    },
-    fuss: {
-      // 4.5 km/h walking speed (~3.6 km/h straight-line): 1h round-trip => max ~2.0-2.2 km one-way!
-      '1h': { minKm: 0.3, maxKm: 2.0, hardMinKm: 0.15, hardMaxKm: 2.2 },
-      halbtag: { minKm: 1.5, maxKm: 5.5, hardMinKm: 0.8, hardMaxKm: 6.5 },
-      ganztag: { minKm: 4.5, maxKm: 12.0, hardMinKm: 2.5, hardMaxKm: 14.0 },
-    },
-    auto_bahn: {
-      '1h': { minKm: 5, maxKm: 20, hardMinKm: 2.5, hardMaxKm: 24 },
-      halbtag: { minKm: 18, maxKm: 62, hardMinKm: 10, hardMaxKm: 75 },
-      ganztag: { minKm: 45, maxKm: 140, hardMinKm: 28, hardMaxKm: 165 },
-    },
+): {
+  minKm: number;
+  maxKm: number;
+  hardMinKm: number;
+  hardMaxKm: number;
+  targetRoundTripMin: number;
+  minRoundTripMin: number;
+  maxRoundTripMin: number;
+} {
+  const { targetRoundTripMin, minRoundTripMin, maxRoundTripMin } = getTimeBoundsMinutes(budget);
+  // Straight-line effective km/h = avgSpeed / roadFactor
+  const effectiveKmh = TRANSPORT_AVG_SPEED_KMH[transport] / TRANSPORT_ROAD_FACTOR[transport];
+  // One-way distance = (roundTripMin / 2) / 60 * effectiveKmh
+  const roundTo1 = (v: number) => Math.max(0.2, Math.round(v * 10) / 10);
+
+  const hardMinKm = roundTo1((minRoundTripMin / 120) * effectiveKmh);
+  const hardMaxKm = roundTo1((maxRoundTripMin / 120) * effectiveKmh);
+  const minKm = roundTo1(((targetRoundTripMin * 0.8) / 120) * effectiveKmh);
+  const maxKm = roundTo1(((targetRoundTripMin * 1.05) / 120) * effectiveKmh);
+
+  return {
+    minKm,
+    maxKm,
+    hardMinKm,
+    hardMaxKm,
+    targetRoundTripMin,
+    minRoundTripMin,
+    maxRoundTripMin,
   };
-  return table[transport][budget];
 }
 
 /** Realistic one-way travel time estimate in minutes */
 export function estimateTravelMinutes(distanceKm: number, transport: TransportMode): number {
-  const roadFactor: Record<TransportMode, number> = {
-    mopped: 1.32,
-    rad: 1.25,
-    fuss: 1.25,
-    auto_bahn: 1.28,
-  };
-  const avgSpeedKmh: Record<TransportMode, number> = {
-    mopped: 58,
-    rad: 17,
-    fuss: 4.5,
-    auto_bahn: 62,
-  };
-  const routeKm = distanceKm * roadFactor[transport];
-  return Math.max(4, Math.round((routeKm / avgSpeedKmh[transport]) * 60));
+  const routeKm = distanceKm * TRANSPORT_ROAD_FACTOR[transport];
+  return Math.max(4, Math.round((routeKm / TRANSPORT_AVG_SPEED_KMH[transport]) * 60));
 }
 
 export function formatMinutes(mins: number): string {

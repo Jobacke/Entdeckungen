@@ -22,7 +22,7 @@ const weatherCache = new Map<string, WeatherInfo>();
 export async function fetchLiveWeather(
   lat: number,
   lon: number,
-  budget: TimeBudget = 'halbtag'
+  budget: TimeBudget = 2.5
 ): Promise<WeatherInfo> {
   const key = `${lat.toFixed(2)}_${lon.toFixed(2)}_${budget}`;
   const cached = weatherCache.get(key);
@@ -45,8 +45,8 @@ export async function fetchLiveWeather(
   const hourly = data.hourly || {};
   const daily = data.daily || {};
 
-  // Find current hour index and look ahead based on time budget
-  const hoursAhead = budget === '1h' ? 2 : budget === 'halbtag' ? 5 : 8;
+  // Find current hour index and look ahead based on time budget (hours)
+  const hoursAhead = Math.max(2, Math.min(10, Math.ceil(budget + 1)));
   const nowIsoPrefix = typeof current.time === 'string' ? current.time.slice(0, 13) : '';
   const times: string[] = Array.isArray(hourly.time) ? hourly.time : [];
   let startIdx = times.findIndex((t) => t.startsWith(nowIsoPrefix));
