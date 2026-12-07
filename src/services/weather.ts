@@ -116,6 +116,9 @@ export interface HourlyForecastPoint {
   rainProbability: number;
   precipitationMm: number;
   windSpeed: number;
+  windGusts: number;
+  humidity: number;
+  cloudCover: number;
   icon: WeatherInfo['icon'];
   description: string;
   isNow: boolean;
@@ -124,18 +127,29 @@ export interface HourlyForecastPoint {
 export interface DailyForecastDay {
   dateIso: string;
   weekdayShort: string;
+  weekdayLong: string;
   dateLabel: string;
   tempMin: number;
   tempMax: number;
   rainProbabilityMax: number;
   precipitationSum: number;
   windSpeedMax: number;
+  windGustsMax: number;
+  humidityAvg: number;
+  cloudCoverAvg: number;
   sunrise?: string;
   sunset?: string;
   uvIndexMax: number;
   icon: WeatherInfo['icon'];
   description: string;
   isToday: boolean;
+}
+
+export interface BestWindowInfo {
+  label: string;
+  temp: number;
+  rainProb: number;
+  description: string;
 }
 
 export interface DetailedWeatherReport {
@@ -154,19 +168,45 @@ export interface DetailedWeatherReport {
     uvIndexMax: number;
   };
   hourly: HourlyForecastPoint[];
+  hourlyByDate: Record<string, HourlyForecastPoint[]>;
   daily: DailyForecastDay[];
-  bestWindowToday: {
-    label: string;
-    temp: number;
-    rainProb: number;
-    description: string;
-  } | null;
+  bestWindowToday: BestWindowInfo | null;
+  bestWindowByDate: Record<string, BestWindowInfo | null>;
   fetchedAt: number;
 }
 
 const detailedWeatherCache = new Map<string, DetailedWeatherReport>();
 
 const WEEKDAYS_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WEEKDAYS_LONG_DE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+function findBestWindow(points: HourlyForecastPoint[], todayDateIso?: string): BestWindowInfo | null {
+  let best: BestWindowInfo | null = null;
+  let bestScore = -Infinity;
+  for (let i = 0; i <= points.length - 3; i++) {
+    const slice = points.slice(i, i + 3);
+    const firstHour = Number(slice[0].timeIso.split('T')[1]?.slice(0, 2) ?? 12);
+    if (firstHour < 8 || firstHour > 17) continue;
+    const avgTemp = slice.reduce((acc, p) => acc + p.temperature, 0) / 3;
+    const maxRain = Math.max(...slice.map((p) => p.rainProbability));
+    const avgWind = slice.reduce((acc, p) => acc + p.windSpeed, 0) / 3;
+    const score = (100 - maxRain) * 2 + avgTemp * 1.6 - avgWind * 0.6;
+    if (score > bestScore) {
+      bestScore = score;
+      const startH = slice[0].timeIso.split('T')[1]?.slice(0, 5) ?? slice[0].hourLabel;
+      const endHourNum = (firstHour + 3) % 24;
+      const endH = `${String(endHourNum).padStart(2, '0')}:00`;
+      const isTomorrow = Boolean(todayDateIso && slice[0].timeIso.slice(0, 10) !== todayDateIso);
+      best = {
+        label: `${isTomorrow ? 'Morgen ' : ''}${startH} – ${endH} Uhr`,
+        temp: Math.round(avgTemp),
+        rainProb: maxRain,
+        description: slice[1].description,
+      };
+    }
+  }
+  return best;
+}
 
 export async function fetchDetailedWeather(
   lat: number,
@@ -182,8 +222,8 @@ export async function fetchDetailedWeather(
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
     `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,is_day` +
-    `&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m` +
-    `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max` +
+    `&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,relative_humidity_2m,cloud_cover` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max` +
     `&forecast_days=7&timezone=auto`;
 
   const res = await fetch(url);
@@ -201,48 +241,38 @@ export async function fetchDetailedWeather(
   let startIdx = hTimes.findIndex((t) => t.startsWith(nowIsoPrefix));
   if (startIdx < 0) startIdx = new Date().getHours();
 
-  const hourlyPoints: HourlyForecastPoint[] = [];
-  for (let i = startIdx; i < Math.min(hTimes.length, startIdx + 24); i++) {
-    const iso = hTimes[i];
+  const allHourlyPoints: HourlyForecastPoint[] = hTimes.map((iso, i) => {
     const hourStr = iso && iso.includes('T') ? iso.split('T')[1].slice(0, 5) : `${i % 24}:00`;
     const dec = decodeWmoCode(Number(hourly.weather_code?.[i] ?? 2));
-    hourlyPoints.push({
+    return {
       timeIso: iso,
       hourLabel: i === startIdx ? 'Jetzt' : hourStr,
       temperature: Math.round(Number(hourly.temperature_2m?.[i] ?? 0)),
       rainProbability: Math.round(Number(hourly.precipitation_probability?.[i] ?? 0)),
       precipitationMm: Math.round(Number(hourly.precipitation?.[i] ?? 0) * 10) / 10,
       windSpeed: Math.round(Number(hourly.wind_speed_10m?.[i] ?? 0)),
+      windGusts: Math.round(Number(hourly.wind_gusts_10m?.[i] ?? hourly.wind_speed_10m?.[i] ?? 0)),
+      humidity: Math.round(Number(hourly.relative_humidity_2m?.[i] ?? 0)),
+      cloudCover: Math.round(Number(hourly.cloud_cover?.[i] ?? 0)),
       icon: dec.icon,
       description: dec.description,
       isNow: i === startIdx,
-    });
+    };
+  });
+
+  const hourlyPoints = allHourlyPoints.slice(startIdx, Math.min(allHourlyPoints.length, startIdx + 24));
+  const hourlyByDate: Record<string, HourlyForecastPoint[]> = {};
+  for (const pt of allHourlyPoints) {
+    const dKey = pt.timeIso.slice(0, 10);
+    if (!hourlyByDate[dKey]) hourlyByDate[dKey] = [];
+    hourlyByDate[dKey].push(pt);
   }
 
-  // Find best 3-hour daytime window in the upcoming 24h (between 08:00 and 19:00)
-  let bestWindowToday: DetailedWeatherReport['bestWindowToday'] = null;
-  let bestScore = -Infinity;
-  for (let i = 0; i <= hourlyPoints.length - 3; i++) {
-    const slice = hourlyPoints.slice(i, i + 3);
-    const firstHour = Number(slice[0].timeIso.split('T')[1]?.slice(0, 2) ?? 12);
-    if (firstHour < 8 || firstHour > 17) continue;
-    const avgTemp = slice.reduce((acc, p) => acc + p.temperature, 0) / 3;
-    const maxRain = Math.max(...slice.map((p) => p.rainProbability));
-    const avgWind = slice.reduce((acc, p) => acc + p.windSpeed, 0) / 3;
-    const score = (100 - maxRain) * 2 + avgTemp * 1.6 - avgWind * 0.6;
-    if (score > bestScore) {
-      bestScore = score;
-      const startH = slice[0].timeIso.split('T')[1]?.slice(0, 5) ?? slice[0].hourLabel;
-      const endHourNum = (firstHour + 3) % 24;
-      const endH = `${String(endHourNum).padStart(2, '0')}:00`;
-      const isTomorrow = slice[0].timeIso.slice(0, 10) !== hTimes[startIdx]?.slice(0, 10);
-      bestWindowToday = {
-        label: `${isTomorrow ? 'Morgen ' : ''}${startH} – ${endH} Uhr`,
-        temp: Math.round(avgTemp),
-        rainProb: maxRain,
-        description: slice[1].description,
-      };
-    }
+  const todayIso = hTimes[startIdx]?.slice(0, 10);
+  const bestWindowToday = findBestWindow(hourlyPoints, todayIso);
+  const bestWindowByDate: Record<string, BestWindowInfo | null> = {};
+  for (const [dKey, pts] of Object.entries(hourlyByDate)) {
+    bestWindowByDate[dKey] = findBestWindow(pts);
   }
 
   const dTimes: string[] = Array.isArray(daily.time) ? daily.time : [];
@@ -252,15 +282,31 @@ export async function fetchDetailedWeather(
     const dec = decodeWmoCode(Number(daily.weather_code?.[idx] ?? 2));
     const srRaw: string | undefined = daily.sunrise?.[idx];
     const ssRaw: string | undefined = daily.sunset?.[idx];
+    const dayHrs = hourlyByDate[iso] || [];
+    const daytimeHrs = dayHrs.filter((p) => {
+      const hr = Number(p.timeIso.split('T')[1]?.slice(0, 2) ?? 12);
+      return hr >= 8 && hr <= 19;
+    });
+    const refHrs = daytimeHrs.length > 0 ? daytimeHrs : dayHrs;
+    const humidityAvg = refHrs.length
+      ? Math.round(refHrs.reduce((s, p) => s + p.humidity, 0) / refHrs.length)
+      : 0;
+    const cloudCoverAvg = refHrs.length
+      ? Math.round(refHrs.reduce((s, p) => s + p.cloudCover, 0) / refHrs.length)
+      : 0;
     return {
       dateIso: iso,
       weekdayShort: idx === 0 ? 'Heute' : idx === 1 ? 'Morgen' : WEEKDAYS_DE[dt.getDay()],
+      weekdayLong: idx === 0 ? 'Heute' : idx === 1 ? 'Morgen' : WEEKDAYS_LONG_DE[dt.getDay()],
       dateLabel: `${String(d || 1).padStart(2, '0')}.${String(m || 1).padStart(2, '0')}.`,
       tempMin: Math.round(Number(daily.temperature_2m_min?.[idx] ?? 0)),
       tempMax: Math.round(Number(daily.temperature_2m_max?.[idx] ?? 0)),
       rainProbabilityMax: Math.round(Number(daily.precipitation_probability_max?.[idx] ?? 0)),
       precipitationSum: Math.round(Number(daily.precipitation_sum?.[idx] ?? 0) * 10) / 10,
       windSpeedMax: Math.round(Number(daily.wind_speed_10m_max?.[idx] ?? 0)),
+      windGustsMax: Math.round(Number(daily.wind_gusts_10m_max?.[idx] ?? daily.wind_speed_10m_max?.[idx] ?? 0)),
+      humidityAvg,
+      cloudCoverAvg,
       sunrise: srRaw && srRaw.includes('T') ? srRaw.split('T')[1].slice(0, 5) : undefined,
       sunset: ssRaw && ssRaw.includes('T') ? ssRaw.split('T')[1].slice(0, 5) : undefined,
       uvIndexMax: Math.round(Number(daily.uv_index_max?.[idx] ?? 0)),
@@ -286,8 +332,10 @@ export async function fetchDetailedWeather(
       uvIndexMax: dailyList[0]?.uvIndexMax ?? 0,
     },
     hourly: hourlyPoints,
+    hourlyByDate,
     daily: dailyList,
     bestWindowToday,
+    bestWindowByDate,
     fetchedAt: Date.now(),
   };
 
