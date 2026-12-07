@@ -77,7 +77,27 @@ export default function App() {
   const searchSeqRef = useRef<number>(0);
 
   const [locationModalOpen, setLocationModalOpen] = useState<boolean>(false);
-  const [weatherModalOpen, setWeatherModalOpen] = useState<boolean>(false);
+  const [weatherModalOpen, setWeatherModalOpen] = useState<boolean>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('weather') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [weatherOverrideHome] = useState<HomeLocation | null>(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const lat = parseFloat(p.get('lat') || '');
+      const lon = parseFloat(p.get('lon') || '');
+      const city = p.get('city');
+      if (p.get('weather') === '1' && Number.isFinite(lat) && Number.isFinite(lon) && city) {
+        return { lat, lon, name: city };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  });
   const [focusedDestination, setFocusedDestination] = useState<Destination | null>(null);
   const [visitModalState, setVisitModalState] = useState<{
     open: boolean;
@@ -697,8 +717,22 @@ export default function App() {
 
       <WeatherModal
         open={weatherModalOpen}
-        home={home}
-        onClose={() => setWeatherModalOpen(false)}
+        home={weatherOverrideHome ?? home}
+        onClose={() => {
+          setWeatherModalOpen(false);
+          try {
+            const u = new URL(window.location.href);
+            if (u.searchParams.has('weather')) {
+              u.searchParams.delete('weather');
+              u.searchParams.delete('lat');
+              u.searchParams.delete('lon');
+              u.searchParams.delete('city');
+              window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+            }
+          } catch {
+            // ignore
+          }
+        }}
       />
 
       <VisitModal
